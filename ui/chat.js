@@ -5333,6 +5333,7 @@ async function init() {
   $("modelSelect").innerHTML = models.length
     ? models.map((m) => `<option value="${esc(m)}">${esc(m)}</option>`).join("")
     : `<option value="">no models</option>`;
+  if (models.includes(state.info.model)) $("modelSelect").value = state.info.model;   // the models file's chat model
 
   updateReasoningVisibility();
   renderSidebar();

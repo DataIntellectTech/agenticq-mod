@@ -230,6 +230,7 @@ def build(c: Config, voice_http=None) -> Starlette:
         except (QUnavailable, QRefused) as e:
             return JSONResponse({"ok": False, "error": str(e)}, status_code=503)
         d["models"] = proxy.names()
+        d["model"] = proxy.default
         d["signout"] = bool(c.users_file) and not (c.user or c.auth_header)
         d["bound"] = bool(c.user)
         d["voice"] = voice.info(u)

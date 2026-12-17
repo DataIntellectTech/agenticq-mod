@@ -26,18 +26,19 @@ from pathlib import Path
 
 import httpx
 
-# per million tokens: input, cached input, output - for a cost when the provider reports none
-RATES = {"gpt-5.5": (5.0, 0.5, 30.0), "openai/gpt-5.5": (5.0, 0.5, 30.0), "openai/gpt-5.6-terra": (2.0, 0.2, 12.0),
-         "anthropic/claude-opus-5.5": (4.0, 0.2, 20.0), "anthropic/claude-sonnet-5.5": (2.0, 0.1, 10.0),
-         "google/gemini-3.8-flash": (0.83, 0.08, 4.12), "moonshotai/kimi-k3.1-pro": (0.24, 0.20, 8.40),
-         "deepseek/deepseek-v4-flash": (0.09, 0.02, 0.18), "z-ai/glm-5.3-flashx": (0.37, 0.07, 1.25)}
+from . import models as modelsfile
+
+# per million tokens: input, cached input, output - the models file's "price", for a cost when the
+# provider reports none (main() reads the edge's models file, if --models names it)
+PRICES = modelsfile.read(modelsfile.SHIPPED)["models"]
 
 
 def cost(model: str, u: dict) -> float:
     """what the calls were billed, when every call reported it; else the list price on the token counts"""
     if u.get("calls") and u.get("billedcalls") == u.get("calls"):
         return u.get("billed", 0.0)
-    i, c, o = RATES.get(model, (0, 0, 0))
+    p = (PRICES.get(model) or {}).get("price") or (0, 0, 0)
+    i, c, o = (float(x) for x in p)
     return ((u.get("prompt_tokens", 0) - u.get("cached_tokens", 0)) * i + u.get("cached_tokens", 0) * c
             + u.get("completion_tokens", 0) * o) / 1e6
 
@@ -104,11 +105,16 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--mode", choices=("single", "convo"), required=True)
     p.add_argument("--input", required=True)
     p.add_argument("--outdir", required=True)
-    p.add_argument("--model", default="gpt-5.5")
+    p.add_argument("--model", default="", help="the model to ask (default: the models file's chat model)")
+    p.add_argument("--models", default="", help="the edge's models file, for the default model and list prices (default: agenticq's own)")
     p.add_argument("--budget", type=float, default=float("inf"), help="stop asking once the answers so far cost more, in dollars")
     p.add_argument("--timeout", type=float, default=900.0, help="seconds one turn may take")
     p.add_argument("--skip-existing", action="store_true")
     a = p.parse_args(argv)
+    reg = modelsfile.load(a.models)
+    if a.models:
+        PRICES.update(reg.models)
+    a.model = a.model or reg.use.get("chat", "")
     items = [x for x in json.loads(Path(a.input).read_text()) if not a.ids or x["id"] in a.ids]
     out = Path(a.outdir)
     out.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,21 @@
+{
+  "use": {
+    "chat": "gpt-6.2-sol",
+    "presenter": "gpt-5.6-luna",
+    "voice": "gpt-realtime-2.1",
+    "speech": "gpt-4o-mini-tts",
+    "transcribe": "gpt-transcribe"
+  },
+  "models": {
+    "gpt-6.2-sol":   {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [2.0, 0.1, 10.0]},
+    "gpt-6.3-astra": {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [8.0, 0.4, 40.0]},
+    "gpt-6.1-sol":   {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [2.0, 0.1, 10.0]},
+    "gpt-6-luna":    {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [0.1, 0.01, 0.5]},
+    "gpt-5.6-sol":   {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [5.0, 0.5, 30.0]},
+    "gpt-5.6-terra": {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [2.0, 0.2, 12.0]},
+    "gpt-5.6-luna":  {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [0.2, 0.02, 1.2]},
+    "gpt-5.5":       {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [5.0, 0.5, 30.0]},
+    "gpt-5.4":       {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [2.5, 0.25, 15.0]},
+    "gpt-5.4-mini":  {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY", "reasoning": true, "price": [0.75, 0.075, 4.5]}
+  }
+}

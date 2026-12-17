@@ -8,7 +8,9 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .. import paths
+from .. import models, paths
+
+SHIPPED = models.read(models.SHIPPED)["use"]   # the shipped models file's choice of model for each job
 
 DEFAULT_UI = paths.ui()
 
@@ -49,7 +51,7 @@ class Config:
     session_key: str = ""          # signs browsers' sign-in cookies: env:VAR, the same on every edge; none - made at start
     session_hours: float = 12.0    # how long a sign-in lasts
     # the model gateway
-    models: str = ""               # JSON: {"name": {"url": ..., "key": "env:VAR", "body": {...}}}
+    models: str = ""               # the models file (agenticq/models.py); "" for the shipped one
     model_timeout: float = 120.0   # s, the whole request: connect, send, wait, read
     model_retries: int = 2         # retries of a request that could not connect, or got 429/502/503
     model_rpm: int = 120           # model requests one user may make a minute
@@ -61,12 +63,12 @@ class Config:
     reasoning: str = "low"         # a reasoning model's effort when the client doesn't choose: off, low, medium, high
     review: bool = False           # a reviewer checks each answer and flags what the reader must know
     revision_rounds: int = 0       # times the reviewer may send an answer back (measured: it hurts with like models)
-    roles: dict = field(default_factory=dict)   # role -> model: critic, presenter; default the chat's
+    roles: dict = field(default_factory=dict)   # role -> model: critic, presenter; default the models file's, else the chat's
     # voice: speech in and out on the chat (edge/voice.py) - audio and the words said go to voice_url
     voice: bool = False
     voice_key: str = "env:OPENAI_API_KEY"
     voice_url: str = "https://api.openai.com"
-    voice_tts: str = "gpt-4o-mini-tts"
+    voice_tts: str = SHIPPED["speech"]
     voice_voice: str = "marin"
     voice_speed: float = 1.0
     voice_effort: str = "low"
@@ -76,8 +78,8 @@ class Config:
     vision_model: str = ""
     vision_url: str = ""
     vision_key: str = ""
-    voice_stt: str = "gpt-transcribe"
-    voice_realtime: str = "gpt-realtime-2.1"   # the call's voice: a realtime speech-to-speech model
+    voice_stt: str = SHIPPED["transcribe"]
+    voice_realtime: str = SHIPPED["voice"]     # the call's voice: a realtime speech-to-speech model
     log_level: str = "info"
 
     def guidance_text(self) -> str:
@@ -125,7 +127,7 @@ def parse(argv: list[str] | None = None) -> Config:
     a("--oidc-jwks-url", default="")
     a("--session-key", default="", help="signs browsers' sign-in cookies: env:VAR, the same on every edge (default: made at start)")
     a("--session-hours", type=float, default=12.0, help="how long a browser's sign-in lasts")
-    a("--models", default="", help="the models file")
+    a("--models", default="", help="the models file: the models offered, and which does each job (default: agenticq's own)")
     a("--model-timeout", type=float, default=120.0)
     a("--model-retries", type=int, default=2)
     a("--model-rpm", type=int, default=120)
@@ -138,12 +140,12 @@ def parse(argv: list[str] | None = None) -> Config:
     a("--review", action="store_true", help="a reviewer checks each answer and flags what the reader must know")
     a("--revision-rounds", type=int, default=0, help="times the reviewer may send an answer back")
     a("--role", action="append", default=[], metavar="ROLE=MODEL",
-      help="the model the critic or the presenter uses; default: the chat's (the presenter: gpt-5.6-luna, if offered)")
+      help="the model the critic or the presenter uses; default: the models file's, else the chat's")
     a("--voice", action="store_true", help="speech in and out on the chat: audio and its words go to --voice-url")
     a("--voice-key", default="env:OPENAI_API_KEY", help="the speech provider's key: env:VAR")
     a("--voice-url", default="https://api.openai.com")
-    a("--voice-tts", default="gpt-4o-mini-tts", help="the text-to-speech model, for answers read out")
-    a("--voice-realtime", default="gpt-realtime-2.1", help="the call's voice: a realtime model")
+    a("--voice-tts", default="", help="the text-to-speech model, for answers read out (default: the models file's speech)")
+    a("--voice-realtime", default="", help="the call's voice: a realtime model (default: the models file's voice)")
     a("--voice-voice", default="marin", help="the voice: marin, cedar, alloy, ash, ballad, coral, echo, sage, shimmer, verse")
     a("--voice-effort", choices=["minimal","low","medium","high","xhigh"], default="low")
     a("--voice-eagerness", choices=["auto","low","medium","high"], default="high")
@@ -151,9 +153,15 @@ def parse(argv: list[str] | None = None) -> Config:
     for opt in ("users", "model", "url", "key"):
         a("--vision-" + opt, default="")
     a("--voice-speed", type=float, default=1.0, help="how fast it speaks, 0.25 to 1.5")
-    a("--voice-stt", default="gpt-transcribe", help="the transcription model")
+    a("--voice-stt", default="", help="the transcription model (default: the models file's transcribe)")
     a("--log-level", default="info")
     o = p.parse_args(argv)
+    try:
+        use = models.load(o.models).use
+    except (OSError, ValueError) as e:
+        p.error(f"the models file {o.models}: {e}")
+    o.voice_tts, o.voice_stt, o.voice_realtime = (o.voice_tts or use.get("speech", ""), o.voice_stt or use.get("transcribe", ""),
+                                                  o.voice_realtime or use.get("voice", ""))
     qh, _, qp = o.q.rpartition(":")
     c = Config(q_host=qh or "localhost", q_port=int(qp), q_login=o.q_login, q_pass=o.q_pass,
                pool=o.pool, call_timeout=o.call_timeout, port=o.port, public=o.public,

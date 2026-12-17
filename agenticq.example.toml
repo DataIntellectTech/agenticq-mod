@@ -52,14 +52,14 @@ users_file = "~/.agenticq/users.txt"    # the same file: a sign-in page for brow
 # the agent that answers in the browser chat and at POST /api/agent
 # guidance = "agents/guidance/equities.md"   # what it should know of this data: terms of art, traps
 max_steps = 20                  # model calls with tools in one turn, before it must sum up
-reasoning = "low"               # a reasoning model's effort (gpt-5.x, o-series) unless the chat picks one
+reasoning = "low"               # a reasoning model's effort unless the chat picks one
 # review = true                 # a reviewer checks each answer and flags what the reader must know
 # revision_rounds = 0           # times it may send an answer back. On the eval, a reviewer on the same
                                 # model sent most answers back and the fixes made them worse
 
-# [agent.roles]                 # the model the reviewer and the presenter use
-# critic = "gpt-5.5"            # default: the chat's
-# presenter = "gpt-5.6-luna"    # default: gpt-5.6-luna, when offered (else the chat's) - it only lays out
+# [agent.roles]                 # the model the reviewer and the presenter use, over the models file's "use"
+# critic = "gpt-5.5"            # default: the models file's critic, else the chat's
+# presenter = "gpt-5.6-luna"    # default: the models file's presenter (gpt-5.6-luna) - it only lays out
 
 [voice]
 # speech in and out on the browser chat: a mic beside the box, answers read aloud, and a call - a
@@ -67,7 +67,7 @@ reasoning = "low"               # a reasoning model's effort (gpt-5.x, o-series)
 # unless enabled
 enabled = false
 # key = "env:OPENAI_API_KEY"
-# realtime_model = "gpt-realtime-2.1"   # the call's voice
+# realtime_model = "gpt-realtime-2.1"   # the call's voice (default: the models file's "voice")
 # voice = "marin"               # marin and cedar sound the most natural
 # effort = "low"                # compare with medium in the call controls
 # eagerness = "high"  # use auto or low for longer pauses between phrases
@@ -77,12 +77,13 @@ enabled = false
 # vision_url = ""               # provider root, no /v1 suffix. Defaults to voice URL
 # vision_key = "env:VISION_KEY" # separate credential for a custom URL
 # speed = 1.0                  # 0.25 to 1.5
-# tts_model = "gpt-4o-mini-tts" # answers read out
-# stt_model = "gpt-transcribe"  # the mic, and the call's captions
+# tts_model = "gpt-4o-mini-tts" # answers read out (default: the models file's "speech")
+# stt_model = "gpt-transcribe"  # the mic, and the call's captions (default: its "transcribe")
 
 [models]
-# the models the agent may use: {"name": {"url": ..., "key": "env:VAR", "body": {...}}}.
-# Leave file out to offer OpenAI's, with OPENAI_API_KEY set
+# the models file: the models the agent may use, and which does each job - the chat's default, the
+# presenter, the call's voice (docs/operations.md). Leave file out for agenticq's own,
+# src/agenticq/models.json (OpenAI's, with OPENAI_API_KEY set; the chat's default gpt-6.2-sol)
 # file = "~/.agenticq/models.json"
 timeout = 120                   # seconds, the whole request
 retries = 2

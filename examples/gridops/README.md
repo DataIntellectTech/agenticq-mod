@@ -146,8 +146,8 @@ September afternoons, and the secondary exports power back up the feeder.
 
 ## By voice
 
-The people in this example spend their days up poles, in vans and on phones, so it is the voice
-line's example: [`examples/voice`](../voice/).
+The people in this example spend their days up poles, in vans and on phones, so it is a good one to
+try calls on.
 
 On a call in the browser, ask for a briefing: *"Give me two minutes on Storm Corin."* The voice puts the
 headline, the hour-by-hour picture and the worst-hit feeders on the board, then walks them one at a time,

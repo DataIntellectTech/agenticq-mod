@@ -37,7 +37,6 @@ SCRIPT = re.compile(r"^\s*[A-Za-z][A-Za-z0-9_]*\s*:")
 # a role's model when none is configured: the presenter only lays out a page from templates, and is
 # checked for accuracy and completeness, so a small fast model does it (about 9 s a page without
 # reasoning, where GPT-5.5 took about 20)
-DEFAULT_ROLES = {"presenter": "gpt-5.6-luna"}
 # a role's reasoning effort, in place of the chat's: laying out a page needs little thought
 ROLE_REASONING = {"presenter": "off"}
 WRAP_UP = "You reached the tool step limit. Summarise your findings clearly using the results gathered."
@@ -208,9 +207,10 @@ class Agent:
             self.primer = self.primer or await self.q.json("primer", self.q.login)
 
     def role_model(self, role: str, chosen: str) -> str:
-        """the model a role uses: the one configured for it, else its default (a fast one for the
-        presenter, which only lays out), else the one the user chose - whichever this server offers"""
-        for m in (self.roles.get(role), DEFAULT_ROLES.get(role)):
+        """the model a role uses: the one configured for it ([agent.roles]), else the models file's
+        (a fast one for the presenter, which only lays out), else the one the user chose - whichever
+        this server offers"""
+        for m in (self.roles.get(role), self.models.use(role)):
             if m and m in self.models.models:
                 return m
         return chosen
@@ -228,7 +228,7 @@ class Agent:
         question = (question or "").strip()
         if not question:
             raise AgentError("ask a question")
-        model = model or (self.models.names() or [""])[0]
+        model = model or self.models.default
         if not model:
             raise AgentError("no models configured on this server: give [models] file, or set OPENAI_API_KEY")
         if model not in self.models.models:

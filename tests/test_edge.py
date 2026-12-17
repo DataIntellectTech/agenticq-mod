@@ -208,7 +208,10 @@ def stack():
     models = {n: {"url": url, "key": "env:TEST_MODEL_KEY"} for n in ("ok", "hang", "flaky", "broke", "agent", "refused", "gate", "fussy", "gpt-5-fake")}
     models["ok"]["body"] = {"provider": {"sort": "price"}, "model": "never-this"}
     models["gpt-5-resp"] = {"url": f"http://127.0.0.1:{mp}/v1/responses", "key": "env:TEST_MODEL_KEY"}
-    (tmp / "models.json").write_text(json.dumps(models))
+    # the file says which take a reasoning effort, whatever their names suggest
+    models["thinker"] = {"url": url, "key": "env:TEST_MODEL_KEY", "reasoning": True}
+    models["gpt-6-plain"] = {"url": url, "key": "env:TEST_MODEL_KEY", "reasoning": False}
+    (tmp / "models.json").write_text(json.dumps({"use": {"chat": "agent", "voice": "gpt-realtime-2.1"}, "models": models}))
     sp, qp, ep = free(), free(), free()
 
     def up(port: int) -> None:
@@ -284,7 +287,10 @@ def test_login_required(stack):
 def test_info(stack):
     r = httpx.get(stack["base"] + "/info", auth=Q1).json()
     assert r["ok"] and r["data"]["user"] == "quant1"
-    assert r["data"]["models"] == ["agent", "broke", "flaky", "fussy", "gate", "gpt-5-fake", "gpt-5-resp", "hang", "ok", "refused"]
+    # the models file's order, and its chat model the default
+    assert r["data"]["models"] == ["ok", "hang", "flaky", "broke", "agent", "refused", "gate", "fussy", "gpt-5-fake",
+                                   "gpt-5-resp", "thinker", "gpt-6-plain"]
+    assert r["data"]["model"] == "agent"
     assert len(r["data"]["tools"]) == 17 and r["data"]["signout"]
 
 
@@ -913,6 +919,9 @@ def test_agent_is_given_both_primers_and_a_reasoning_effort(stack):
     assert BODIES["gpt-5-fake"]["reasoning_effort"] == "none"
     ask(stack, "gpt-5-fake", report=False, reasoning="high")
     assert BODIES["gpt-5-fake"]["reasoning_effort"] == "high"
+    # the models file's "reasoning" decides over the name
+    assert ask(stack, "thinker", report=False)["ok"] and BODIES["thinker"]["reasoning_effort"] == "low"
+    assert ask(stack, "gpt-6-plain", report=False)["ok"] and "reasoning_effort" not in BODIES["gpt-6-plain"]
 
 
 def test_responses_api(stack):

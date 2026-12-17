@@ -7,5 +7,5 @@
 
 No word lists and no corrector: a spoken question reaches the agent marked heard, and the agent reads
 a misheard word by its sound and the data's own names. The edge (agenticq.edge.voice) serves them;
-the page (ui/chat.js) conducts the call. examples/voice is a separate phone line, with its own copies.
+the page (ui/chat.js) conducts the call.
 """

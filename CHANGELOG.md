@@ -69,7 +69,38 @@ The first version: agenticq on di.qsp 0.4.0.
   quote-led gap, an algo ranking that reverses like for like, account A7's edge replayed with and
   without a reporting delay, a board recalculated for llmu4 and refused to llmu3, and a steward's
   policy rehearsal - with the answers to expect, checked through qsp, and a run log to export.
-  `docs/voice-lab-classic.html` keeps the earlier 55 checks on the ticker example.
+  `docs/voice-lab-classic.html` keeps the earlier 55 checks on the ticker example. Both labs have
+  New run in the header, to clear the page's results.
+- **`docs/investigations-internals.md`**: how the investigation room works - the recipe, the exact
+  calculation behind each Challenge check, what-if and replay, how findings, watches and bound
+  handoffs are stored and recalculated, the policy rehearsal's statuses, and the limits - worked on
+  largeequities' algo ranking and account A7, with what the checks cannot show.
+- **`docs/investigations-lab.html`**: whether the investigation room earns its place. Nine A/B tests
+  run plain chat first and then the room on the same question, scored on right conclusion, minutes,
+  trust and use again, with the answers to expect; eight negative tests; and a Decision chapter that
+  applies the keep, cut back or drop rules to the run's results as they are scored.
+
+### Models: one file names them all
+
+- **One models file names every model.** agenticq ships `src/agenticq/models.json`; `[models] file`
+  replaces it. Its `models` are the ones offered, in order, each with its url, key, whether it takes
+  a reasoning effort and its list price. Its `use` names the model for each job: the chat's default,
+  the presenter and critic, and the call's voice, speech and transcription. `[agent.roles]` and
+  `[voice]` settings still win. This replaces four lists in code: the chat's models, the presenter,
+  the voice defaults and `eval`'s prices. A file in the older flat format still reads as its models.
+- **The chat's default model is gpt-6.2-sol**, and the GPT-6 models are offered (gpt-6.2-sol,
+  gpt-6.3-astra, gpt-6.1-sol, gpt-6-luna) beside the GPT-5 ones. Before, nothing chose a default,
+  so the chat took whichever model sorted first (gpt-5.4). On four q questions with known answers,
+  run and checked in q, gpt-6.2-sol answered 6 of 8 right with a 1.8 s median, against
+  gpt-5.4's 4 of 8 at 9 s.
+- **Fixed: GPT-6 models were sent no reasoning effort.** Which models take one was decided by
+  matching `gpt-5` in the name. The models file now says, and the name guess covers gpt-5 and later.
+
+### Removed
+
+- **`examples/voice`, the standalone voice line** (its own server on :8095, phone line, narrator and
+  word lists). It was the first test of agenticq by voice; calls are now in the chat itself
+  (`src/agenticq/voice`, the edge's `/api/voice`).
 
 ### Fixed and hardened
 

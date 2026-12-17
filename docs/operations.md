@@ -79,12 +79,41 @@ Origin is absent or the edge's own. Responses carry a strict CSP and security he
 
 ## The models
 
-`[models] file` is JSON: `{"name": {"url": ".../chat/completions", "key": "env:VAR", "body": {...}}}`.
-A url ending `/responses` (or `"api": "responses"`) is OpenAI's Responses API, which a reasoning
-model needs to think while it calls tools: the gateway translates to and from it. The default OpenAI
-models (no models file, `OPENAI_API_KEY` set) use it.
-`body` holds fields added to every request to that model (a router's provider preferences). Left
-out, the edge offers OpenAI's models when `OPENAI_API_KEY` is set.
+Every model name agenticq uses is in one models file. agenticq ships one,
+[`src/agenticq/models.json`](../src/agenticq/models.json), used with `OPENAI_API_KEY`; `[models] file`
+replaces it:
+
+```json
+{"use":    {"chat": "gpt-6.2-sol", "presenter": "gpt-5.6-luna",
+            "voice": "gpt-realtime-2.1", "speech": "gpt-4o-mini-tts", "transcribe": "gpt-transcribe"},
+ "models": {"gpt-6.2-sol": {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY",
+                            "reasoning": true, "price": [2.0, 0.1, 10.0]},
+            "z-ai/glm-5.3-flashx": {"url": "https://openrouter.ai/api/v1/chat/completions",
+                                    "key": "env:OPENROUTER_API_KEY", "body": {"provider": {"sort": "price"}}}}}
+```
+
+- **`models`** are the ones the agent may call, offered in the chat in this order.
+  - `url`: chat completions, or OpenAI's Responses API (a url ending `/responses`, or
+    `"api": "responses"`). A reasoning model needs the Responses API to think while it calls tools; the
+    gateway translates to and from it.
+  - `key`: `env:VAR`.
+  - `reasoning`: whether it takes a reasoning effort. Left out, it is guessed from the name (gpt-5 and
+    later, o-series).
+  - `price`: list price per million tokens (input, cached input, output), for `agenticq eval`'s cost
+    when the provider reports none.
+  - `body`: fields added to every request to that model, such as a router's provider preferences.
+- **`use`** says which model does each job:
+  - `chat`: the chat's default (else the first model).
+  - `presenter` and `critic`: the roles (else the chat's).
+  - `voice`, `speech` and `transcribe`: the call's realtime voice, text-to-speech and transcription,
+    sent to `[voice] url` with its key.
+
+  A file's `use` is laid over the shipped one, so a file of models alone keeps the shipped voice.
+  `[agent.roles]` and `[voice]` settings win over both.
+
+A file in the older format, `{"name": {...}, ...}`, is read as its `models`. Without a file and
+without `OPENAI_API_KEY`, no model is offered. `agenticq doctor` checks the file, its keys, and that
+the chat's and the roles' models are offered; the edge prints which file it read.
 
 - **Deadline:** `timeout` seconds covers connect, send, wait and read together.
 - **Retries:** a request that could not connect, or got 429/502/503, is retried with backoff
@@ -106,7 +135,7 @@ The agent is one model with agenticq's tools, in a loop of at most `max_steps` c
   else goes back to the model as a refusal (the failing step, its reason, the fixes, the sizes), and
   nothing has run.
 - **The primer and reasoning:** the agent's system prompt carries agenticq's method and qsp's primer
-  on writing q it accepts; a reasoning model (gpt-5.x, o-series) thinks at `reasoning` (low by
+  on writing q it accepts; a reasoning model (`"reasoning": true` in the models file) thinks at `reasoning` (low by
   default) unless the chat picks an effort.
 - **The reviewer** (`review = true`, off by default): a second model call with its own prompt
   (`prompts/critic.md`) holds the queries as qsp ran them to the question, and the answer to the
@@ -125,9 +154,9 @@ The agent is one model with agenticq's tools, in a loop of at most `max_steps` c
   sound left is replaced by a plain one. Slips with one meaning (a chart written with its kind as
   the block's type, a row wider than 12) are put right without asking.
 
-`[agent.roles]` names the model the reviewer or the presenter uses. The reviewer's default is the
-chat's; the presenter's is `gpt-5.6-luna`, a small fast model, without reasoning, when the server
-offers it (else the chat's): about 9 s a page, where GPT-5.5 took about 20. A question typically makes 2 to 5 model calls.
+`[agent.roles]` names the model the reviewer or the presenter uses, over the models file's `use`.
+The reviewer's default is the chat's; the shipped file's presenter is `gpt-5.6-luna`, a small fast
+model (the chat's, if it isn't offered): about 9 s a page, where GPT-5.5 took about 20. A question typically makes 2 to 5 model calls.
 
 ## Deployment
 

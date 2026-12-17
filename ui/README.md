@@ -46,7 +46,7 @@ table, report and receipt lands in the chat as if typed.
 |---|---|
 | **mic** (beside Send) | Click, ask, stop talking: it sends. Click again to send at once, or hold it while you talk. The audio goes to `POST /api/voice/transcribe?session=`, transcribed with the conversation so far as context, and the question is sent with `heard: true`: the agent is told it was spoken (style `heard`) and reads a misheard word by its sound and the data's own names - no word lists |
 | **Speak** (beside Report or in settings) | Each answer is read out. The turn asks for `voice: "answer"`: the agent leads with a short spoken version (style `spoken`), and the edge sends it as a `speak` event with its audio. **Listen** on the turn plays it again |
-| **call** (phone, beside the mic) | Back and forth with a realtime voice model (`gpt-realtime-2.1`) in front of the analyst. Talk over it any time, or tap the cloud. **Show chat** keeps the call going in a bar over the chat |
+| **call** (phone, beside the mic) | Back and forth with a realtime voice model (the models file's `voice`: `gpt-realtime-2.1` as shipped) in front of the analyst. Talk over it any time, or tap the cloud. **Show chat** keeps the call going in a bar over the chat |
 
 ### The call
 
@@ -175,6 +175,12 @@ every figure checked through qsp as the login named. `docs/voice-lab-classic.htm
 (`python3 docs/site/build.py` copies them to `dist/`, their scripts split out to pass the edge's
 content security policy), so with `[edge] docs` set the lab is at `/docs/voice-lab.html`, linked
 from the site's sidebar.
+
+`docs/investigations-lab.html` asks whether the investigation room is worth keeping: nine A/B tests,
+each run as plain chat first and then in the room on the same question, scored and judged by the
+rule (the room wins on a better conclusion, or the same one in a quarter less time; a tie goes to
+plain chat), eight negative tests, and a Decision chapter that applies the keep, cut back or drop
+rules as you score. Results stay in the browser; New run clears them, Run log exports them.
 
 The voice tool definitions live in `src/agenticq/voice/call.py`. The board calls
 `ui/desk.js` for validation, layers, replay and downloads. The authenticated

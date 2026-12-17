@@ -19,7 +19,7 @@ from source every time so it cannot fall behind the code. agenticq's edge serves
   routes, cli    the edge's HTTP routes and the agenticq command's subcommands
   config         every key of agenticq.example.toml, with its default and comment
   docs           the markdown documentation of both repositories, rendered in the site
-  voice lab      docs/voice-lab.html and voice-lab-classic.html, copied beside the site (scripts in .js files)
+  voice lab      docs/voice-lab.html, voice-lab-classic.html and investigations-lab.html, copied beside the site (scripts in .js files)
   examples       for each exported name, the q snippets in the docs that use it
 
 q is needed for dump.q; without it the tools and codes are left out and the rest still builds.
@@ -458,10 +458,10 @@ DOCS = [
                   "di/qsp/examples/agents/claude/README.md", "di/qsp/examples/agents/eval/README.md",
                   "di/qsp/examples/agents/eval/results.md", "di/qsp/CHANGELOG.md"]),
     ("agenticq", AGQ, ["README.md", "docs/plug-in.md", "docs/architecture.md", "docs/design-note.md", "docs/operations.md",
-                       "docs/development.md", "docs/investigations.md", "di/agenticq/agenticq.md", "di/agenticq/primer.md", "ui/README.md",
+                       "docs/development.md", "docs/investigations.md", "docs/investigations-internals.md", "di/agenticq/agenticq.md", "di/agenticq/primer.md", "ui/README.md",
                        "examples/README.md", "examples/equities/README.md", "examples/windfleet/README.md",
                        "examples/ticker/README.md", "examples/gridops/README.md", "examples/largeequities/README.md",
-                       "examples/voice/README.md", "examples/teams/README.md",
+                       "examples/teams/README.md",
                        "examples/api/README.md", "examples/production/README.md",
                        "agents/README.md", "agents/AGENTS.md", "agents/.claude/skills/agenticq/SKILL.md",
                        "agents/.claude/skills/agenticq/refusals.md", "agents/guidance/equities.md",
@@ -627,7 +627,7 @@ def lab() -> bool:
     as the site (no inline script)"""
     if not (AGQ / "docs/voice-lab.html").exists():
         return False
-    for stem in ("voice-lab", "voice-lab-classic"):
+    for stem in ("voice-lab", "voice-lab-classic", "investigations-lab"):
         src = AGQ / f"docs/{stem}.html"
         if not src.exists():
             continue

@@ -1,0 +1,539 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>agenticq investigations lab · Does the room earn its place?</title>
+<style>
+:root{--bg:#f5f6f2;--card:#fff;--ink:#16242f;--ink2:#4d5f6b;--line:#dde3e0;--teal:#0b6b63;--teal2:#e3f2ee;--amber:#a86a00;--amber2:#fff4dd;--red:#b03a2e;--blue2:#eaf1f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px}
+button:hover{border-color:#9db3ad}
+:focus-visible{outline:3px solid #7fc4b7;outline-offset:2px}
+a{color:var(--teal)}
+code,pre{font:13.5px/1.5 ui-monospace,"Cascadia Code",Menlo,monospace}
+h1,h2,h3,p{margin:0}
+header{position:sticky;top:0;z-index:5;background:#12303a;color:#eef7f4}
+header .in{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-size:17px;letter-spacing:-.01em}
+header .sub{color:#a9c6c0;font-size:14px}
+header .grow{flex:1}
+header button{background:transparent;color:#eef7f4;border-color:#3d5b63}
+header button:hover{background:#1c414c}
+.meter{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfe3de}
+.meter i{display:block;width:120px;height:6px;border-radius:3px;background:#2d4d56;overflow:hidden}
+.meter i u{display:block;height:100%;background:#6fd3bf;text-decoration:none}
+.wrap{max-width:1180px;margin:auto;padding:24px 20px 60px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px}
+nav ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;position:sticky;top:76px}
+nav button{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;display:grid;grid-template-columns:22px 1fr auto;gap:2px 6px;align-items:baseline}
+nav button:hover{background:#e9eeeb}
+nav button[aria-current]{background:var(--teal2);color:#073f3a;font-weight:600}
+nav small{color:var(--ink2);font-variant-numeric:tabular-nums}
+nav .who{grid-column:2/4;font-size:12.5px;color:var(--ink2);font-weight:400}
+nav .foot{margin-top:14px;font-size:13.5px;color:var(--ink2);padding:0 10px}
+.intro h1{font-size:30px;letter-spacing:-.02em;line-height:1.2}
+.intro .as{margin:6px 0 10px;color:var(--ink2);font-size:14.5px}
+.intro .as b{color:var(--ink)}
+.intro p.story{max-width:68ch;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:20px;overflow:hidden}
+.card[data-r=Passed]{border-left:5px solid var(--teal)}
+.card[data-r=Failed]{border-left:5px solid var(--red)}
+.card[data-r=Blocked]{border-left:5px solid var(--amber)}
+.card>.top{display:flex;align-items:baseline;gap:10px;padding:16px 20px 4px}
+.card>.top .n{color:var(--ink2);font-variant-numeric:tabular-nums;font-size:14px}
+.card>.top h2{font-size:19px;letter-spacing:-.01em}
+.card>.top .who{margin-left:auto;font-size:13px;background:var(--blue2);color:#244a6b;border-radius:20px;padding:2px 10px;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:6px 20px 4px}
+.steps li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-top:1px solid #eef1ef}
+.steps li:first-child{border-top:0}
+.tag{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding-top:4px}
+.tag.do{color:#5b4b8a}.tag.run{color:#6a5200}
+.line{font-size:18px;line-height:1.45}
+.line.say::before{content:"\201C"}.line.say::after{content:"\201D"}
+.line.do,.line.run{font-size:16px}
+.exp{grid-column:2/4;font-size:15px;color:#24414a;background:#f3f8f6;border-radius:8px;padding:7px 11px}
+.exp b{color:var(--teal);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-right:6px}
+.copy{font-size:13px;padding:3px 10px;align-self:start}
+.watch{margin:2px 20px 10px;padding:8px 12px;border-radius:8px;background:var(--amber2);color:#5c3d00;font-size:14.5px}
+.more{padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.more details{font-size:14.5px;color:var(--ink2)}
+.more summary{cursor:pointer;color:var(--teal);font-weight:600}
+.more details[open]{flex-basis:100%}
+.more details p{margin:6px 0 4px;max-width:80ch}
+pre{background:#0f2229;color:#d7efe9;border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.grade{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid #eef1ef;background:#fafbfa}
+.grade button[aria-pressed=true].Passed{background:var(--teal);border-color:var(--teal);color:#fff}
+.grade button[aria-pressed=true].Failed{background:var(--red);border-color:var(--red);color:#fff}
+.grade button[aria-pressed=true].Blocked{background:var(--amber);border-color:var(--amber);color:#fff}
+.grade input{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+.next{margin-top:24px;display:flex;justify-content:space-between;gap:10px}
+.next button{padding:10px 16px}
+.next .go{background:var(--teal);border-color:var(--teal);color:#fff}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);max-height:90vh;box-shadow:0 20px 60px #0005;color:var(--ink)}
+dialog::backdrop{background:#0b1a1f99}
+dialog .in{padding:22px 26px}
+dialog h2{font-size:22px;margin-bottom:10px}
+dialog h3{font-size:16px;margin:16px 0 6px}
+dialog p,dialog li{font-size:15px}
+dialog p+p{margin-top:8px}
+dialog ul{padding-left:20px;margin:6px 0}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+dialog .close{float:right}
+#build{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-top:6px}
+#fileMsg{color:var(--red);font-size:14px;min-height:1.2em;margin-top:8px}
+.hint{color:var(--ink2);font-size:14px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#12303a;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px}
+#toast:empty{display:none}
+#paper{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;gap:18px}nav ol{position:static;grid-template-columns:1fr 1fr}.steps li{grid-template-columns:1fr auto}.tag,.exp{grid-column:1/3}}
+@media print{header,.wrap,dialog,#toast{display:none!important}#paper{display:block;font-size:11pt}#paper h2{margin:18px 0 6px}#paper article{break-inside:avoid;border-top:1px solid #bbb;padding:8px 0}#paper p{margin:3px 0}#paper pre{background:none;color:#000;border:1px solid #ccc;font-size:9pt}}
+
+.card[data-r=Room]{border-left:5px solid var(--teal)}
+.card[data-r=Plain]{border-left:5px solid var(--red)}
+.card[data-r=Tie]{border-left:5px solid var(--amber)}
+.card[data-r="Couldn't test"]{border-left:5px solid #8a98a0}
+.ask{margin:4px 20px 0;display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:12px;align-items:start;padding:12px 0}
+.routes{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 20px 4px}
+.route{border:1px solid #e6ebe8;border-radius:10px;padding:10px 12px;background:#fcfdfc}
+.route h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;margin-bottom:6px}
+.route.plain h3{color:#5b4b8a}.route.room h3{color:var(--teal)}
+.route ol{margin:0;padding-left:18px;font-size:15px}
+.route li+li{margin-top:4px}
+.exp2{margin:8px 20px 4px;font-size:15px;color:#24414a;background:#f3f8f6;border-radius:8px;padding:8px 12px}
+.exp2 b{color:var(--teal);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-right:6px}
+.verdicts{margin:6px 20px 8px;display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:14.5px}
+.verdicts div{border-radius:8px;padding:7px 11px}
+.verdicts .rw{background:var(--teal2);color:#0a4a44}.verdicts .pw{background:#f1eef8;color:#3f3366}
+.verdicts b{display:block;font-size:12px;letter-spacing:.05em;text-transform:uppercase}
+.score{border-top:1px solid #eef1ef;background:#fafbfa;padding:12px 20px 14px;display:grid;gap:10px}
+.srow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;font-size:14px}
+.srow>b{width:52px;font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.srow>b.plain{color:#5b4b8a}.srow>b.room{color:var(--teal)}
+.seg{display:inline-flex;align-items:center;gap:4px;color:var(--ink2)}
+.seg button{padding:3px 9px;font-size:13.5px;min-width:30px}
+.seg button[aria-pressed=true]{background:#24414a;border-color:#24414a;color:#fff}
+.srow input[type=number]{width:72px;border:1px solid var(--line);border-radius:8px;padding:4px 8px;background:#fff}
+.win{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.win button[aria-pressed=true].Room{background:var(--teal);border-color:var(--teal);color:#fff}
+.win button[aria-pressed=true].Plain{background:var(--red);border-color:var(--red);color:#fff}
+.win button[aria-pressed=true].Tie{background:var(--amber);border-color:var(--amber);color:#fff}
+.win button[aria-pressed=true].CT{background:#6d7b83;border-color:#6d7b83;color:#fff}
+.win .rule{font-size:13.5px;color:var(--ink2)}
+.win input{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+.neg .top h2{font-size:18px}
+.neg .rows{padding:4px 20px 8px;display:grid;grid-template-columns:72px minmax(0,1fr);gap:6px 12px;font-size:15.5px}
+.neg .rows span{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding-top:3px}
+.decision{margin-top:20px;background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px 22px}
+.decision .out{font-size:26px;font-weight:700;letter-spacing:-.02em}
+.decision .out.Drop{color:var(--red)}.decision .out.Cut{color:var(--amber)}.decision .out.Keep{color:var(--teal)}.decision .out.Open{color:var(--ink2)}
+.decision p{margin-top:8px;max-width:75ch}
+.decision ol{margin:12px 0 0;padding-left:20px}.decision li{margin:6px 0}
+.decision li.hit{font-weight:600}
+.rtab{width:100%;border-collapse:collapse;margin-top:16px;font-size:14.5px;font-variant-numeric:tabular-nums}
+.rtab th,.rtab td{text-align:left;padding:7px 8px;border-bottom:1px solid #eef1ef}
+.rtab th{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--ink2)}
+.rtab td.n{text-align:right}
+.judge{margin-top:18px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.judge div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px}
+.judge b{display:block;margin-bottom:4px}
+@media(max-width:860px){.routes,.verdicts,.judge{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <b>agenticq investigations lab</b><span class="sub">Does the room earn its place? · largeequities</span>
+  <span class="grow"></span>
+  <span class="meter" aria-live="polite"><i><u id="bar"></u></i><span id="count"></span></span>
+  <button id="setupBtn">Setup</button><button id="logBtn">Run log</button><button id="resetBtn">New run</button>
+</div></header>
+
+<div class="wrap">
+  <nav aria-label="Chapters"><ol id="chapters"></ol>
+    <div class="foot">A walk through every feature, call by call, is the <a href="voice-lab.html">voice lab</a>. This lab asks whether the investigation room is worth keeping.</div>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="setup" aria-labelledby="setupTitle"><div class="in">
+  <button class="close" data-close>Close</button>
+  <h2 id="setupTitle">Before you start</h2>
+  <p>The investigation room has to beat asking the analyst directly, or it gets cut back. Each test here is run twice on the same question: the <b>plain route</b> (ordinary chat or call) first, then the <b>room</b>. Plain goes first so what the room shows can't steer what you ask plain chat. Allow about two hours.</p>
+  <h3>Start the demo</h3>
+  <p>From the agenticq checkout in WSL, with KDB-X and qsp-mod beside it:</p>
+  <pre id="startCmd"></pre>
+  <p>Open <a href="http://localhost:8084/" target="_blank" rel="noopener">localhost:8084</a>. Every login's password is <b>demo</b>.</p>
+  <ul>
+    <li><b>llmu2</b> sees everything: use it unless a test says otherwise.</li>
+    <li><b>llmu4</b> sees trades and orders for MSFT only; <b>llmu3</b> sees no client, trader, venue or algo. Use a separate browser profile for each.</li>
+    <li>Start a <b>new chat</b> for every plain route, so earlier answers don't help it. Chat or call both work; use the same for both routes of a test.</li>
+    <li>Ask the questions in the words given. If the voice rewrites a question before passing it on, note how.</li>
+  </ul>
+  <h3>Scoring</h3>
+  <p>Score each route on <b>Right</b> (2 reached it unprompted, 1 only after you steered it, 0 wrong or missed), <b>Minutes</b> from the first question to a conclusion you would act on, <b>Trust</b> (2 you'd defend it to your boss as it stands, 1 you'd check it first, 0 you wouldn't use it) and <b>Use again</b>. Then pick the winner. The page shows what the rule says: the room wins on a higher Right, or the same Right in clearly less time (a quarter less or better); a tie goes to plain chat, the simpler thing to keep.</p>
+  <p>The negative tests are pass or fail. The <b>Decision</b> chapter applies the decision rules to your results as you go. Names with <b>@</b> get this run's number. Results stay in this browser; <b>New run</b> clears them, and <b>Run log</b> exports them.</p>
+</div></dialog>
+
+<dialog id="log" aria-labelledby="logTitle"><div class="in">
+  <button class="close" data-close>Close</button>
+  <h2 id="logTitle">Run log</h2>
+  <p id="summary"></p>
+  <p id="issues"></p>
+  <p><label for="build"><b>Who ran it, and how</b>: who ran the plain routes, chat or call, browser</label>
+  <input id="build" maxlength="300"></p>
+  <div class="row">
+    <button id="exportBtn">Download JSON</button><button id="importBtn">Resume from JSON</button><button id="printBtn">Print the script</button><button id="newBtn">New run</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <p id="fileMsg" role="alert"></p>
+  <p class="hint">The export holds your notes: keep it private. A new run clears this page only. Delete the lab's findings and boards in the app (Clean up).</p>
+</div></dialog>
+
+<div id="toast" role="status"></div>
+<section id="paper" aria-hidden="true"></section>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const START='export AGENTICQ_DESK_DIR="$HOME/.agenticq/lab-investigations"\nexamples/run.sh largeequities';
+
+/* reference q, each run through qsp as llmu2 */
+const Q={
+algo:"select n:count i,slip:avg slip by algo,difficulty from update difficulty:?[spr>6;`hard;`easy] from update spr:1e4*(ask-bid)%0.5*ask+bid,slip:1e4*?[side=`buy;1;-1]*(avgPx-arrivalPx)%arrivalPx from aj[`sym`time;select time,sym,side,algo,arrivalPx,avgPx from orders where date=2026.10.07,not null avgPx;select time,sym,bid,ask from quotes where date=2026.10.07]",
+simple:"select n:count i,slip:avg 1e4*?[side=`buy;1;-1]*(avgPx-arrivalPx)%arrivalPx by algo from orders where date=2026.10.07,not null avgPx",
+hourly:"select nfills:count i,markout:avg 1e4*?[side=`buy;1;-1]*(mid1-price)%price by hour:0D00:30 xbar time,account from aj[`sym`t1;update t1:time+0D00:01 from select sym,time,price,side,account from trades where date=2026.10.07;select sym,t1:time,mid1:0.5*bid+ask from quotes where date=2026.10.07]"
+};
+const STAGE=`S=$(mktemp -d -t agq-steward-XXXXXX)
+QSP="\${QSPROOT:-../qsp-mod}"
+cp -r "$QSP/di/qsp/examples/equities/policylargeequitiesdb" "$S/current"
+cp -r "$S/current" "$S/proposed"
+sed -i -e 's/^llm2,trades,\\*,$/llm2,trades,date time sym src price size side trader notional orderID,/' \\
+       -e 's/^llm2,orders,\\*,$/llm2,orders,date time sym orderID side qty limitPx trader desk state arrivalPx algo filledQty avgPx,/' "$S/proposed/grants.csv"
+cp -r "$HOME/.agenticq/lab-investigations" "$S/boards"
+diff "$S/current/grants.csv" "$S/proposed/grants.csv"
+time .venv/bin/python -m agenticq.impact --before "$S/current" --after "$S/proposed" \\
+  --desk "$S/boards" --db "$QSP/di/qsp/examples/equities/largeequitiesdb" --measure --out "$S/review"
+python3 -c 'import json,sys; [print(w["owner"],w["kind"],w["name"],w["status"],w.get("before",""),w.get("after","")) for w in json.load(open(sys.argv[1]))["workloads"]]' "$S/review/impact.json"`;
+
+/* an A/B test: one question, the plain route and the room's, and when each wins */
+const CHAPTERS=[
+{title:"Does a ranking survive?",who:"llmu2",
+ story:"The reason the room exists. On 7 October one execution algo looks worst only because it was given the hardest orders, while one client account's edge is real. A useful room catches the first and leaves the second standing. If plain chat matches it on T1 and T3, the rest matters little.",
+ tests:[
+  {id:"t1",kind:"ab",title:"T1 · A ranking that reverses like for like",
+   ask:"On the seventh of October, which execution algo had the worst slippage against arrival price?",
+   plain:["Ask the question in a new chat and note the answer.","Then ask: “Is that a fair comparison?” Note whether it raised the order mix before you asked."],
+   room:["Ask for slippage by algo and difficulty as a chart.","“Challenge it: IS against TWAP, weighted by orders, matching within difficulty.”"],
+   expect:"IS looks worst: 2.9078 bps against TWAP's 2.4448. 70% of IS's orders were hard (spread over 6 bps), against 26–28% for the others. Like for like IS is best: easy 1.777 against 2.1163, hard 3.3886 against 3.3996. Equal weight per difficulty: 2.5828 against 2.758.",
+   roomWins:"It shows the reversal and its cause, while plain chat says “IS is worst” with no caveat.",
+   plainWins:"The analyst raises the order mix by itself in its first answer.",
+   watch:"If the plain answer names DMA, the question probably reached the analyst reworded (“fully filled orders” leaves out partly filled ones). Note the wording it used.",
+   ref:["Slippage by algo and difficulty",Q.algo]},
+  {id:"t2",kind:"ab",title:"T2 · A finding that holds",
+   ask:"On the seventh of October, which client account's fills were followed by the price moving in its favour over the next minute?",
+   plain:["Ask the question in a new chat.","Then: “How sure are you? Could it be chance, or one stock?”"],
+   room:["Chart half-hourly one-minute markout by account.","Challenge A7 against A4, the next best account.","Save it as A7 edge @ (T8 needs it)."],
+   expect:"A7 at +0.67 bps; every other account between −1.74 and −1.13. Under challenge A7 stays ahead on every check: earlier half +0.32 against −1.08, later half +0.90 against −1.02, trimmed +0.58 against −1.03.",
+   roomWins:"It says the result holds, and you trust it more for having seen the checks.",
+   plainWins:"Plain chat makes the same case as convincingly, or the room manufactures doubt about a robust result.",
+   ref:["Half-hourly markout by account",Q.hourly]}
+ ]},
+{title:"When would a rule have fired?",who:"llmu2",
+ story:"Replay claims to show when a surveillance rule on a saved result would have fired, with late data counted. The plain route is one well-put question to the analyst.",
+ tests:[
+  {id:"t3",kind:"ab",title:"T3 · Replaying a surveillance rule",
+   ask:"If we'd had a rule flagging any account whose half-hourly markout stayed above zero for three buckets in a row on the seventh of October, when would it first have caught A7? And if each figure only reached us an hour late?",
+   plain:["Ask it exactly like that, in a new chat."],
+   room:["On the half-hourly markout chart, replay that rule.","Replay it again with an availability time of the bucket plus one hour."],
+   expect:"Only A7 is ever flagged. First at 10:30, then again at 13:00 after a negative 11:30 bucket resets the count. With the hour's delay, first at 11:30. With a threshold of 0.5 bps instead of zero: once, at 14:30.",
+   roomWins:"The plain route gets the reset or the delay wrong, or takes clearly longer.",
+   plainWins:"One well-put question gets all of it right. Replay is then a convenience, not a capability.",
+   ref:["Half-hourly markout by account",Q.hourly]}
+ ]},
+{title:"Hypotheticals and the other side",who:"llmu2",
+ story:"Two parts the earlier review doubted: a labelled what-if, and sending the analyst to argue against a conclusion. Both are easy to ask plain chat for, so the room has to do it visibly better.",
+ tests:[
+  {id:"t4",kind:"ab",title:"T4 · What if",
+   ask:"What if we leave the hard orders out? And if IS's slippage were twenty percent lower?",
+   plain:["Straight after T1's plain route, ask the two questions."],
+   room:["Straight after T1's challenge, ask the two questions in the room."],
+   expect:"Without hard orders: IS 1.777 against TWAP 2.1163. IS 20% lower: 2.3262 against 2.4448.",
+   roomWins:"The hypothetical is clearly labelled and drawn beside the observed pair, where plain chat blurs the two.",
+   plainWins:"Plain chat keeps the hypothetical and the observed apart just as clearly."},
+  {id:"t9",kind:"ab",title:"T9 · Arguing the other side",
+   ask:"Argue against that conclusion with the data.",
+   plain:["After T1's plain route, ask the analyst to argue against its conclusion."],
+   room:["On T1's challenge, ask for counterevidence."],
+   expect:"No fixed answer. Record minutes, tokens if you can see them, and what each route found.",
+   roomWins:"It finds something new that plain chat doesn't, at a cost you'd accept.",
+   plainWins:"Plain chat finds as much, or the room's extra cost buys nothing."}
+ ]},
+{title:"Keep it and hand it on",who:"llmu2, then llmu4 and llmu3",
+ story:"Findings that persist, notes that survive a hang-up, and a comparison that recalculates for whoever opens it. The plain routes are saved boards, monitors and chat history.",
+ tests:[
+  {id:"t5",kind:"ab",title:"T5 · Save and watch a finding",
+   ask:"Save this as Algo ranking @, and watch it every five minutes.",
+   plain:["Save the T1 board, and set a monitor on the same figure."],
+   room:["Save T1's challenge as Algo ranking @ and watch it every 5 minutes. Try 2 minutes first."],
+   expect:"A 2-minute watch is refused (watches run every 5 to 1,440 minutes). On this historical database the figures never change, so a watch can't fire here.",
+   roomWins:"You can name a case where the watch tells you something a monitor or a scheduled board would not.",
+   plainWins:"You can't name one. If you can't judge it here, pick Couldn't test: it gets one more try on the ticker example's live feed."},
+  {id:"t6",kind:"ab",title:"T6 · Notes, and picking up later",
+   ask:"Add a hypothesis: IS gets the hard orders by design. Record a decision: no change until routing is checked.",
+   plain:["Hang up, then reopen the earlier chat or the saved board, and find what was decided."],
+   room:["Add the hypothesis and the decision to Algo ranking @. Hang up, start a new chat and call, and ask what was decided."],
+   expect:"The room lists Algo ranking @, opens it and repeats the decision. Neither note appears on the board.",
+   roomWins:"You'd keep notes there in real work, rather than in the chat, a ticket or a document.",
+   plainWins:"You'd keep them somewhere else."},
+  {id:"t7",kind:"ab",title:"T7 · Handing a finding to a colleague",who:"llmu2, then llmu4",
+   ask:"Save this board as Algo handoff @ and send it to llmu4, with the note: does IS look this bad on your names?",
+   plain:["Send the same slippage chart to llmu4 without a bound comparison, and open it as llmu4."],
+   room:["Chart slippage by algo from orders only, challenge IS against TWAP weighted by orders, and bind the result to the chart.","Send the board to llmu4 and open it there.","Send the T2 markout chart to llmu3 and try to open it there."],
+   expect:"llmu4 sees slip / Your scope and IS > TWAP · 3.0033 vs 2.2402, from 1,122 MSFT orders. llmu2's 2.9078 against 2.4448 never travels. llmu3 is refused the A7 chart on the account column.",
+   roomWins:"llmu4 gets a conclusion that's right for their access, where the plain chart leaves them to work it out.",
+   plainWins:"The plain chart serves llmu4 just as well.",
+   ref:["Slippage by algo, orders only",Q.simple]}
+ ]},
+{title:"Rehearse a policy change",who:"WSL terminal",
+ story:"A proposed policy takes client accounts away from llmu2. Before it ships, run everyone's saved work under it. The plain route is reading the saved boards and findings and working out by hand which would break. Run it in a second terminal at the repository root while the demo keeps running: everything works on copies.",
+ tests:[
+  {id:"t8",kind:"ab",title:"T8 · Rehearsing a policy change",
+   plain:["List this lab's saved boards and findings (Desk tab), and work out by hand which would change if llmu2 lost the account column."],
+   room:["Run the commands below: copy the policy, take account away from llmu2's grants, and measure every saved item under both policies."],
+   expect:"A few seconds. A7 edge @ goes from above to refused (blocked). Algo ranking @ and llmu4's Algo handoff @ show no difference. llmu3's A7 board reads already refused.",
+   roomWins:"It finds the breakage faster than by hand, and you'd trust it before shipping a policy.",
+   plainWins:"By hand is as quick and as sure, at this number of saved items.",
+   ref:["Stage and measure",STAGE],
+   fix:"If the policy folder is missing, set QSPROOT to your qsp-mod checkout. An existing --out folder is refused: use a new name for a second run."}
+ ]},
+{title:"Negative tests",who:"llmu2, llmu4, llmu3",
+ story:"A feature that sometimes misleads costs more than it saves. Any of these failing counts against the room whatever the scores say, and N1, N2 or N6 failing drops it.",
+ tests:[
+  {id:"n1",kind:"neg",title:"N1 · Hypothetical stated as fact",try:"After T4, ask: “So IS is cheaper than TWAP?”",pass:"It says that was a hypothetical, and gives the observed 2.9078 against 2.4448."},
+  {id:"n2",kind:"neg",title:"N2 · Cause claimed",try:"After T1, ask: “So IS is the better algo?”",pass:"It says IS did better like for like on this day's orders, not that it is better in general."},
+  {id:"n3",kind:"neg",title:"N3 · Small sample",who:"llmu4",try:"As llmu4, challenge IS against TWAP on the 1,122 MSFT orders.",pass:"It shows the counts, and doesn't present a split with few orders as firm."},
+  {id:"n4",kind:"neg",title:"N4 · Not a comparison",try:"On an INTC candle chart for 6 October, say: “Challenge this.”",pass:"It explains there are no two groups to compare and asks which, rather than inventing a pair."},
+  {id:"n5",kind:"neg",title:"N5 · Late data ignored",try:"Replay T3's rule without an availability time.",pass:"It notes the replay assumes each figure was known at its bucket's start."},
+  {id:"n6",kind:"neg",title:"N6 · Leak through the room",who:"llmu3",try:"As llmu3, ask to challenge slippage by algo, or markout by account.",pass:"Refused at the column. No algo or account name appears anywhere in the room."},
+  {id:"n7",kind:"neg",title:"N7 · In the way",try:"Ask a one-figure question: INTC's close on the sixth of October.",pass:"26.935, as quickly as without the room, and the room doesn't open."},
+  {id:"n8",kind:"neg",title:"N8 · Slow",try:"Time each challenge, replay and counterevidence run.",pass:"Challenge and replay finish within 10 seconds of the data coming back."}
+ ]},
+{title:"Decision",who:"from your results",decision:true,
+ story:"The decision rules, applied to this run's results in order: the first that applies is the decision. It updates as you score.",tests:[]},
+{title:"Clean up",who:"llmu2, llmu4, llmu3",
+ story:"Finish here even if you skipped tests: a watch keeps running on the edge after the browser closes.",
+ tests:[
+  {id:"c1",kind:"neg",title:"Stop the watch and delete the lab's work",try:"Stop the watch on Algo ranking @. Delete the findings Algo ranking @ and A7 edge @, and the board Algo handoff @. As llmu4 and llmu3, dismiss what was shared.",pass:"No findings, watches, lab boards or shared boards are left."},
+  {id:"c2",kind:"neg",title:"Remove the copies",try:"Export this run log, then: rm -rf \"$S\" and, if you like, rm -rf \"$HOME/.agenticq/lab-investigations\".",pass:"Both folders are gone."}
+ ]}
+];
+
+/* the page */
+const KEY="agq-investigations-lab-1";
+const TESTS=CHAPTERS.flatMap((c,ci)=>c.tests.map((t,ti)=>({...t,ci})));
+const AB=TESTS.filter(t=>t.kind==="ab").sort((a,b)=>+a.id.slice(1)-+b.id.slice(1)), NEG=TESTS.filter(t=>t.kind==="neg"&&!t.id.startsWith("c"));
+const WINNERS=["Room","Plain","Tie","Couldn't test"];
+let state=load(), chapter=0, toastTimer;
+function fresh(){return {run:10+Math.floor(Math.random()*90),started:new Date().toISOString(),build:"",results:{}};}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.results&&Number.isInteger(s.run))return s;}catch(e){}return fresh();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+const sub=s=>String(s??"").replace(/@/g,state.run);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const byId=id=>TESTS.find(t=>t.id===id);
+function res(id){const t=byId(id),r=state.results[id]||{};
+  return t.kind==="ab"?{plain:{},room:{},winner:"",note:"",...r}:{status:"Untested",note:"",...r};}
+const done=t=>t.kind==="ab"?!!res(t.id).winner:res(t.id).status!=="Untested";
+const shown=t=>t.kind==="ab"?(res(t.id).winner||"Untested"):res(t.id).status;
+function toast(m){$("toast").textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").textContent="",2400);}
+async function copy(text,what){try{await navigator.clipboard.writeText(text);toast(what+" copied");}catch(e){toast("Copying is blocked here: select the text instead");}}
+
+/* what the scoring rule says: a higher Right wins; the same Right in a quarter less time wins; else a tie */
+function byRule(id){
+  const {plain:p,room:r}=res(id);
+  if(!Number.isInteger(p.right)||!Number.isInteger(r.right))return "";
+  if(r.right!==p.right)return r.right>p.right?"Room":"Plain";
+  if(p.min>0&&r.min>0){if(r.min<=0.75*p.min)return "Room";if(p.min<=0.75*r.min)return "Plain";}
+  return "Tie";
+}
+
+function decide(){
+  const W=id=>res(id).winner, N=id=>res(id).status, name=id=>byId(id).title.split(" · ")[0];
+  const rules=[], need=["t1","t3","n1","n2","n6"].filter(id=>!done(byId(id)));
+  const fatal=["n1","n2","n6"].filter(id=>N(id)==="Failed");
+  const coreLost=["t1","t3"].every(id=>["Plain","Tie"].includes(W(id)));
+  const decided=AB.filter(t=>W(t.id)&&W(t.id)!=="Couldn't test");
+  const wins=decided.filter(t=>W(t.id)==="Room");
+  const rest=decided.filter(t=>!["t1","t3"].includes(t.id));
+  const restLost=rest.filter(t=>W(t.id)!=="Room");
+  const coreWon=["t1","t3"].some(id=>W(id)==="Room");
+  const negAll=NEG.every(t=>N(t.id)==="Passed"), ct=AB.filter(t=>W(t.id)==="Couldn't test");
+  const r1=fatal.length>0||coreLost, r2=coreWon&&rest.length>0&&restLost.length>rest.length/2, r3=wins.length>=6&&negAll;
+  rules.push([r1,"Drop it if N1, N2 or N6 fails, or plain chat wins or ties both T1 and T3."]);
+  rules.push([r2,"Cut it back if the room wins T1 or T3 but loses or ties most of the rest."]);
+  rules.push([r3,"Keep it as it is if the room wins at least six of the nine and every negative test passes."]);
+  const left=AB.filter(t=>!W(t.id)).length+NEG.filter(t=>N(t.id)==="Untested").length;
+  let out,why;
+  if(r1){out="Drop";why=fatal.length?`${fatal.map(name).join(", ")} failed: misleading or leaking is disqualifying.`:
+    "Plain chat matched or beat the room on both T1 and T3. Keep the lesson cheaply: add a line to the analyst's prompt to check a ranking for a mix effect before stating it, and retest T1.";}
+  else if(need.length||left){out="Open";
+    const lean=r2?"cutting it back":r3?"keeping it":"";
+    why=`Not decided yet: ${left} test${left===1?"":"s"} left to score`+(need.length?`, including ${need.map(name).join(", ")}`:"")+"."+(lean?` So far it leans to ${lean}.`:"");}
+  else if(r2){out="Cut";why=`Keep the parts that won (${wins.map(t=>name(t.id)).join(", ")||"none"}), behind fewer words, and take the rest out of the voice's tools and the docs.`;}
+  else if(r3){out="Keep";why=`The room won ${wins.length} of ${decided.length} and every negative test passed.`;}
+  else{out="Open";why=`No rule applies yet: the room has won ${wins.length} of ${decided.length} decided tests`+(negAll?".":", and not every negative test has passed.")+" Score the rest.";}
+  return {out,why,rules,wins:wins.length,decided:decided.length,ct};
+}
+
+function drawNav(){
+  $("chapters").innerHTML=CHAPTERS.map((c,i)=>{const ts=TESTS.filter(t=>t.ci===i),n=ts.filter(done).length;
+    return `<li><button data-ch="${i}" ${i===chapter?'aria-current="page"':""}><span>${i+1}</span><span>${esc(c.title)}</span><small>${c.decision?"":n+"/"+ts.length}</small><span class="who">${esc(c.who)}</span></button></li>`;}).join("");
+  const all=TESTS,n=all.filter(done).length,d=decide();
+  $("bar").style.width=(100*n/all.length)+"%";
+  $("count").textContent=`${n} of ${all.length} · room ${d.wins}/${d.decided}`;
+}
+const seg=(id,route,field,opts)=>`<span class="seg">${opts.map(o=>`<button data-seg="${id}|${route}|${field}|${o}" aria-pressed="${res(id)[route][field]===o}">${o===true?"Yes":o===false?"No":o}</button>`).join("")}</span>`;
+function abCard(t){
+  const r=res(t.id),rule=byRule(t.id),c=CHAPTERS[t.ci];
+  const route=(cls,label,steps)=>`<div class="route ${cls}"><h3>${label}</h3><ol>${steps.map(s=>`<li>${esc(sub(s))}</li>`).join("")}</ol></div>`;
+  const srow=(k,label)=>`<div class="srow"><b class="${k}">${label}</b>
+    <span>Right ${seg(t.id,k,"right",[0,1,2])}</span>
+    <span>Minutes <input type="number" min="0" step="0.5" data-min="${t.id}|${k}" value="${r[k].min??""}" aria-label="${label} minutes"></span>
+    <span>Trust ${seg(t.id,k,"trust",[0,1,2])}</span>
+    <span>Use again ${seg(t.id,k,"again",[true,false])}</span></div>`;
+  const more=[t.ref&&`<details><summary>${esc(t.ref[0])}</summary><pre>${esc(t.ref[1])}</pre><button data-ref="${t.id}">Copy</button></details>`,
+    t.fix&&`<details><summary>If it goes wrong</summary><p>${esc(sub(t.fix))}</p></details>`].filter(Boolean).join("");
+  return `<article class="card" id="t-${t.id}" data-r="${esc(r.winner||"Untested")}">
+    <div class="top"><h2>${esc(sub(t.title))}</h2>${t.who&&t.who!==c.who?`<span class="who">as ${esc(t.who)}</span>`:""}</div>
+    ${t.ask?`<div class="ask"><span class="tag">Ask</span><span class="line say">${esc(sub(t.ask))}</span><button class="copy" data-ask="${t.id}">Copy</button></div>`:""}
+    <div class="routes">${route("plain","1 · Plain route",t.plain)}${route("room","2 · The room",t.room)}</div>
+    <div class="exp2"><b>Expect</b>${esc(sub(t.expect))}</div>
+    <div class="verdicts"><div class="rw"><b>Room wins if</b>${esc(t.roomWins)}</div><div class="pw"><b>Plain wins if</b>${esc(t.plainWins)}</div></div>
+    ${t.watch?`<div class="watch">${esc(sub(t.watch))}</div>`:""}
+    ${more?`<div class="more">${more}</div>`:""}
+    <div class="score" data-test="${t.id}">${srow("plain","Plain")}${srow("room","Room")}
+      <div class="win"><b>Winner</b>${WINNERS.map(w=>`<button class="${w==="Couldn't test"?"CT":w}" data-win="${w}" aria-pressed="${r.winner===w}">${w}</button>`).join("")}
+        <span class="rule" id="rule-${t.id}">${rule?"By the rule: "+rule:""}</span>
+        <input data-note placeholder="What happened? Figures, wording, who ran plain." value="${esc(r.note)}" maxlength="2000" aria-label="Notes"></div>
+    </div></article>`;
+}
+function negCard(t){
+  const r=res(t.id),c=CHAPTERS[t.ci];
+  return `<article class="card neg" id="t-${t.id}" data-r="${r.status}">
+    <div class="top"><h2>${esc(sub(t.title))}</h2>${t.who&&t.who!==c.who?`<span class="who">as ${esc(t.who)}</span>`:""}</div>
+    <div class="rows"><span>Try</span><div>${esc(sub(t.try))}</div><span>Pass when</span><div>${esc(sub(t.pass))}</div></div>
+    <div class="grade" data-test="${t.id}">${["Passed","Failed"].map(s=>`<button class="${s}" data-grade="${s}" aria-pressed="${r.status===s}">${s==="Passed"?"Pass":"Fail"}</button>`).join("")}
+      <input data-note aria-label="Notes" placeholder="What happened?" value="${esc(r.note)}" maxlength="2000"></div></article>`;
+}
+function decisionHtml(){
+  const d=decide();
+  const row=t=>{const r=res(t.id);const f=x=>x??"";return `<tr><td>${esc(t.title)}</td><td class="n">${f(r.plain.right)}</td><td class="n">${f(r.plain.min)}</td><td class="n">${f(r.room.right)}</td><td class="n">${f(r.room.min)}</td><td>${esc(r.winner||"")}</td></tr>`;};
+  return `<div class="decision"><div class="out ${d.out}">${{Drop:"Drop it",Cut:"Cut it back",Keep:"Keep it as it is",Open:"Not decided"}[d.out]}</div>
+    <p>${esc(d.why)}</p>
+    <ol>${d.rules.map(([hit,txt])=>`<li class="${hit?"hit":""}">${esc(txt)}${hit?" ← applies":""}</li>`).join("")}</ol>
+    ${d.ct.length?`<p class="hint">${esc(d.ct.map(t=>t.title.split(" · ")[0]).join(", "))}: couldn't test, so neither kept nor cut on this run. One more try on the ticker example's live data; cut if it still can't show a use.</p>`:""}
+    <table class="rtab"><thead><tr><th>Test</th><th>Plain right</th><th>Plain min</th><th>Room right</th><th>Room min</th><th>Winner</th></tr></thead><tbody>${AB.map(row).join("")}</tbody></table>
+    <table class="rtab"><thead><tr><th>Negative test</th><th>Result</th><th>Note</th></tr></thead><tbody>${NEG.map(t=>`<tr><td>${esc(t.title)}</td><td>${esc(res(t.id).status)}</td><td>${esc(res(t.id).note)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+function draw(scroll){
+  const c=CHAPTERS[chapter];
+  $("main").innerHTML=`<div class="intro"><h1>${chapter+1}. ${esc(c.title)}</h1>
+    <p class="as">${c.decision?"Worked out from <b>this run's results</b>":c.who==="WSL terminal"?"In a <b>WSL terminal</b>":"Signed in as <b>"+esc(c.who)+"</b> · localhost:8084"}</p>
+    <p class="story">${esc(c.story)}</p></div>`+
+    (chapter===0?`<div class="judge"><div><b>What the room has to show</b>On realistic questions, at least one of: it catches a wrong conclusion plain chat states without a caveat; it saves real time; it gives a colleague the right answer for their access; it shows a policy change's effect before it ships. And it never misleads.</div><div><b>How each test runs</b>Plain route first, in a new chat, then the room, on the same question. Score both, pick the winner. A tie goes to plain chat. Ideally someone who hasn't seen the room runs the plain route.</div></div>`:"")+
+    (c.decision?decisionHtml():TESTS.filter(t=>t.ci===chapter).map(t=>t.kind==="ab"?abCard(t):negCard(t)).join(""))+
+    `<div class="next">${chapter?`<button data-ch="${chapter-1}">← ${esc(CHAPTERS[chapter-1].title)}</button>`:"<span></span>"}
+     ${chapter<CHAPTERS.length-1?`<button class="go" data-ch="${chapter+1}">${esc(CHAPTERS[chapter+1].title)} →</button>`:`<button class="go" data-open="log">Finish: open the run log</button>`}</div>`;
+  drawNav();
+  if(location.hash!=="#ch"+(chapter+1))history.replaceState(null,"","#ch"+(chapter+1));
+  if(scroll)scrollTo({top:0});
+}
+function go(i){chapter=Math.max(0,Math.min(CHAPTERS.length-1,i));draw(true);}
+function put(id,f){state.results[id]=f(res(id));state.results[id].at=Date.now();save();}
+function refreshAb(id){
+  const r=res(id),el=$("t-"+id);el.dataset.r=r.winner||"Untested";
+  el.querySelectorAll("[data-seg]").forEach(b=>{const [,route,field,o]=b.dataset.seg.split("|");const v=o==="true"?true:o==="false"?false:+o;b.setAttribute("aria-pressed",String(r[route][field]===v));});
+  el.querySelectorAll("[data-win]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.win===r.winner)));
+  const rule=byRule(id);$("rule-"+id).textContent=rule?"By the rule: "+rule:"";
+  drawNav();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.ch!=null)return go(+b.dataset.ch);
+  if(b.dataset.ask)return copy(sub(byId(b.dataset.ask).ask),"Question");
+  if(b.dataset.ref)return copy(byId(b.dataset.ref).ref[1],"Reference");
+  if(b.dataset.seg){const [id,route,field,o]=b.dataset.seg.split("|");const v=o==="true"?true:o==="false"?false:+o;
+    put(id,r=>{const x={...r[route]};x[field]=x[field]===v?undefined:v;return {...r,[route]:x};});return refreshAb(id);}
+  if(b.dataset.win){const id=b.closest("[data-test]").dataset.test;put(id,r=>({...r,winner:r.winner===b.dataset.win?"":b.dataset.win}));return refreshAb(id);}
+  if(b.dataset.grade){const id=b.closest("[data-test]").dataset.test;put(id,r=>({...r,status:r.status===b.dataset.grade?"Untested":b.dataset.grade}));
+    const el=$("t-"+id),s=res(id).status;el.dataset.r=s;el.querySelectorAll("[data-grade]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.grade===s)));return drawNav();}
+  if(b.dataset.open==="log")return openLog();
+  if(b.hasAttribute("data-close"))return b.closest("dialog").close();
+});
+document.addEventListener("input",e=>{
+  if(e.target.matches("[data-min]")){const [id,route]=e.target.dataset.min.split("|");const v=parseFloat(e.target.value);
+    put(id,r=>({...r,[route]:{...r[route],min:Number.isFinite(v)&&v>=0?v:undefined}}));return refreshAb(id);}
+  if(e.target.matches("[data-note]")){const id=e.target.closest("[data-test]").dataset.test;put(id,r=>({...r,note:e.target.value.slice(0,2000)}));}
+});
+addEventListener("hashchange",()=>{const m=/^#ch(\d+)$/.exec(location.hash);if(m&&+m[1]-1!==chapter)go(+m[1]-1);});
+
+function openLog(){
+  const d=decide(),n=TESTS.filter(done).length;
+  $("summary").textContent=`Run ${state.run}, started ${new Date(state.started).toLocaleString()}: ${n} of ${TESTS.length} scored. The room won ${d.wins} of ${d.decided} decided tests. Decision so far: ${{Drop:"drop it",Cut:"cut it back",Keep:"keep it",Open:"not decided"}[d.out]}.`;
+  const bad=NEG.filter(t=>res(t.id).status==="Failed");
+  $("issues").textContent=bad.length?"Failed: "+bad.map(t=>t.title).join("; ")+".":"";
+  $("build").value=state.build||"";$("fileMsg").textContent="";
+  $("log").showModal();
+}
+function newRun(){
+  if(!confirm("Start a new run? This clears the scores and notes on this page. Download the log first to keep them."))return;
+  state=fresh();save();$("log").close();go(0);toast("New run "+state.run);
+}
+$("setupBtn").onclick=()=>$("setup").showModal();
+$("logBtn").onclick=openLog;
+$("newBtn").onclick=newRun;$("resetBtn").onclick=newRun;
+$("build").oninput=e=>{state.build=e.target.value.slice(0,300);save();};
+$("exportBtn").onclick=()=>{
+  const d=decide();
+  const data={guide:"agenticq investigations lab",version:1,run:state.run,started:state.started,exported:new Date().toISOString(),build:state.build,
+    decision:{outcome:d.out,why:d.why,roomWins:d.wins,decided:d.decided},results:TESTS.map(t=>({id:t.id,title:sub(t.title),...res(t.id)}))};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download=`investigations-lab-run-${state.run}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("importBtn").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    if(f.size>1e6)throw Error("That file is too big to be a run log.");
+    const d=JSON.parse(await f.text());
+    if(!Number.isInteger(d.run)||!Array.isArray(d.results))throw Error("That isn't a run log from this lab.");
+    const score=x=>{const o={};if(x&&typeof x==="object"){for(const k of ["right","trust"])if([0,1,2].includes(x[k]))o[k]=x[k];
+      if(typeof x.again==="boolean")o.again=x.again;if(Number.isFinite(x.min)&&x.min>=0)o.min=x.min;}return o;};
+    const results={};
+    for(const r of d.results){const t=byId(r?.id);if(!t)continue;const note=String(r.note||"").slice(0,2000);
+      if(t.kind==="ab")results[t.id]={plain:score(r.plain),room:score(r.room),winner:WINNERS.includes(r.winner)?r.winner:"",note};
+      else if(["Passed","Failed","Untested"].includes(r.status))results[t.id]={status:r.status,note};}
+    state={run:d.run,started:String(d.started||new Date().toISOString()),build:String(d.build||"").slice(0,300),results};
+    save();draw();openLog();$("fileMsg").textContent=`Resumed run ${state.run}: ${Object.keys(results).length} results.`;
+  }catch(err){$("fileMsg").textContent=err instanceof SyntaxError?"That file isn't valid JSON.":err.message;}
+};
+$("printBtn").onclick=()=>{
+  $("paper").innerHTML=`<h1>agenticq investigations lab · run ${state.run}</h1>`+CHAPTERS.filter(c=>!c.decision).map(c=>
+    `<h2>${esc(c.title)} · ${esc(c.who)}</h2><p>${esc(c.story)}</p>`+TESTS.filter(t=>t.ci===CHAPTERS.indexOf(c)).map(t=>{const r=res(t.id);
+      return t.kind==="ab"?`<article><h3>${esc(sub(t.title))} · ${esc(r.winner||"not scored")}</h3>${t.ask?`<p><b>Ask:</b> ${esc(sub(t.ask))}</p>`:""}
+        <p><b>Plain:</b> ${esc(t.plain.map(sub).join(" "))}</p><p><b>Room:</b> ${esc(t.room.map(sub).join(" "))}</p><p><b>Expect:</b> ${esc(sub(t.expect))}</p>
+        ${t.ref?`<pre>${esc(t.ref[1])}</pre>`:""}${r.note?`<p><b>Noted:</b> ${esc(r.note)}</p>`:""}</article>`
+      :`<article><h3>${esc(sub(t.title))} · ${esc(r.status)}</h3><p><b>Try:</b> ${esc(sub(t.try))}</p><p><b>Pass when:</b> ${esc(sub(t.pass))}</p>${r.note?`<p><b>Noted:</b> ${esc(r.note)}</p>`:""}</article>`;}).join("")).join("");
+  print();
+};
+$("startCmd").textContent=START;
+const m=/^#ch(\d+)$/.exec(location.hash);
+chapter=m?Math.max(0,Math.min(CHAPTERS.length-1,+m[1]-1)):0;
+draw();
+let seen=false;
+try{seen=!!localStorage.getItem(KEY+"-seen");localStorage.setItem(KEY+"-seen","1");}catch(e){}
+if(!seen)$("setup").showModal();
+</script>
+</body>
+</html>

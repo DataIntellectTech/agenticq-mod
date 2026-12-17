@@ -1,4 +1,0 @@
-# all of these come with agenticq (pip install -e .); listed for running the voice line on its own
-starlette>=0.40
-uvicorn>=0.30
-httpx>=0.28

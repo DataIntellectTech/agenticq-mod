@@ -17,8 +17,8 @@ from ..edge.models import ModelError, ModelProxy
 log = logging.getLogger("agenticq.agent")
 Emit = Callable[[str, Any], Awaitable[None]]
 
-# models that think before they answer, and take a reasoning effort
-REASONS = re.compile(r"^([a-z-]+/)?(o1|o3|o4|gpt-5)", re.I)
+# models that think before they answer, and take a reasoning effort - when the models file doesn't say
+REASONS = re.compile(r"^([a-z-]+/)?(o1|o3|o4|gpt-([5-9]|[1-9][0-9]))", re.I)
 # (model, with tools) a provider refused an effort for: not sent again - OpenAI's chat completions
 # takes no reasoning effort with function tools for gpt-5.4, and each refusal costs a round trip
 REFUSED_EFFORT: set[tuple[str, bool]] = set()
@@ -63,9 +63,11 @@ class LLM:
         r = reasoning or self.reasoning
         if (model, bool(tools)) in REFUSED_EFFORT:
             r = None
-        if r and r != "off" and REASONS.match(model):
+        thinks = self.models.reasons(model)
+        thinks = bool(REASONS.match(model)) if thinks is None else thinks
+        if r and r != "off" and thinks:
             body["reasoning_effort"] = r
-        elif r == "off" and re.match(r"^(openai/)?gpt-5", model, re.I):
+        elif r == "off" and thinks and re.match(r"^(openai/)?gpt-", model, re.I):
             body["reasoning_effort"] = "none"
         retried = False
         while True:

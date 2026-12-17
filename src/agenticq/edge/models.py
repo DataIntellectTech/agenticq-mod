@@ -8,10 +8,11 @@ it. A request that could not connect, or got 429/502/503, is retried with backof
 Retry-After, if it gives one), within the same deadline - but not a 429 that says the account has
 no credits, which no retry can change.
 
-The models file is agenticq's own format:
-  {"gpt-5.5": {"url": "https://api.openai.com/v1/chat/completions", "key": "env:OPENAI_API_KEY"},
-   "z-ai/glm-5.3-flashx": {"url": "https://openrouter.ai/api/v1/chat/completions",
-                           "key": "env:OPENROUTER_API_KEY", "body": {"provider": {"sort": "price"}}}}
+The models come from the models file (agenticq/models.py: the shipped one, or --models), e.g.
+  {"use": {"chat": "gpt-6.2-sol"},
+   "models": {"gpt-6.2-sol": {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY"},
+              "z-ai/glm-5.3-flashx": {"url": "https://openrouter.ai/api/v1/chat/completions",
+                                      "key": "env:OPENROUTER_API_KEY", "body": {"provider": {"sort": "price"}}}}}
 "body" holds fields added to every request to that model, never its model, messages or tools.
 
 An endpoint ending /responses ("api": "responses", the default for OpenAI's own models) is OpenAI's
@@ -32,14 +33,13 @@ from collections import defaultdict, deque
 
 import httpx
 
+from .. import models as modelsfile
 from .config import Config
 from .metrics import METRICS
 from .qconn import QPool
 
 log = logging.getLogger("agenticq.edge.models")
 
-OPENAI = "https://api.openai.com/v1/responses"
-DEFAULT_OPENAI = ["gpt-5.5", "gpt-5.6-sol", "gpt-5.6-luna", "gpt-5.6-terra", "gpt-5.4", "gpt-5.4-mini"]
 RETRY = {429, 502, 503}
 
 
@@ -128,16 +128,6 @@ def from_responses(text: str) -> str:
                                  "completion_tokens_details": {"reasoning_tokens": (u.get("output_tokens_details") or {}).get("reasoning_tokens") or 0}}})
 
 
-def load(path: str) -> dict[str, dict]:
-    if path:
-        with open(path) as f:
-            m = json.load(f)
-        return {str(k): dict(v) for k, v in m.items()}
-    if os.environ.get("OPENAI_API_KEY"):
-        return {n: {"url": OPENAI, "key": "env:OPENAI_API_KEY"} for n in DEFAULT_OPENAI}
-    return {}
-
-
 def noanswer(timeout: float, why: str) -> tuple[int, str]:
     """a 504 in the provider's error format, so the chat shows it as the model's error"""
     msg = f"the model did not answer {why} - try again; if it keeps happening, check the provider"
@@ -149,7 +139,8 @@ def noanswer(timeout: float, why: str) -> tuple[int, str]:
 class ModelProxy:
     def __init__(self, c: Config, q: QPool):
         self.c, self.q = c, q
-        self.models = load(c.models)
+        self.registry = modelsfile.load(c.models)
+        self.models = self.registry.models
         self.recent: dict[str, deque] = defaultdict(deque)
         self.fails = 0             # requests in a row with no answer
         self.last = 0.0            # when one last got an answer
@@ -157,7 +148,21 @@ class ModelProxy:
                                       limits=httpx.Limits(max_connections=200, max_keepalive_connections=50))
 
     def names(self) -> list[str]:
-        return sorted(self.models)
+        """the models offered, in the file's order"""
+        return list(self.models)
+
+    @property
+    def default(self) -> str:
+        return self.registry.default
+
+    def use(self, job: str) -> str:
+        """the model the file names for a job - presenter, critic, voice, ... - or """""
+        return self.registry.use.get(job, "")
+
+    def reasons(self, name: str) -> bool | None:
+        """whether the file says the model takes a reasoning effort; None if it doesn't say"""
+        r = (self.models.get(name) or {}).get("reasoning")
+        return None if r is None else bool(r)
 
     def missing_keys(self) -> list[tuple[str, str]]:
         """models whose key variable is empty: every request to them would fail"""

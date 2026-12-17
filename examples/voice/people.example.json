@@ -1,7 +1,0 @@
-{
-  "_note": "copy to people.json (git ignores it). pin: python voice.py hash-pin 4821. A webhook must reach only its owner: never a shared channel",
-  "crew_brk": {"phone": "07700 900123", "pin": "pbkdf2$200000$...", "sms": true},
-  "ctrl_eng": {"phone": "07700 900456", "pin": "pbkdf2$200000$...", "sms": false,
-               "webhook": "https://prod-00.westeurope.logic.azure.com/workflows/...", "webhook_kind": "teams"},
-  "welfare1": {"phone": "07700 900789", "pin": "pbkdf2$200000$...", "sms": true}
-}

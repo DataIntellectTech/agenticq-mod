@@ -96,7 +96,7 @@ dialog .close{float:right}
   <b>agenticq voice lab</b><span class="sub">The surveillance desk · largeequities</span>
   <span class="grow"></span>
   <span class="meter" aria-live="polite"><i><u id="bar"></u></i><span id="count"></span></span>
-  <button id="setupBtn">Setup</button><button id="logBtn">Run log</button>
+  <button id="setupBtn">Setup</button><button id="logBtn">Run log</button><button id="resetBtn">New run</button>
 </div></header>
 
 <div class="wrap">
@@ -121,7 +121,7 @@ dialog .close{float:right}
   </ul>
   <p>The first line keeps this lab's boards and findings apart from your own; the steward chapter reads them from there.</p>
   <h3>Scoring</h3>
-  <p><b>Pass</b> when what you saw matches Expect in substance, not wording. <b>Fail</b> when the setup was right and the result wrong. <b>Blocked</b> when you couldn't reach the starting point. Press a result again to clear it. Names with <b>@</b> get this run's number, so a second run never collides with the first. Results stay in this browser; export them from <b>Run log</b>.</p>
+  <p><b>Pass</b> when what you saw matches Expect in substance, not wording. <b>Fail</b> when the setup was right and the result wrong. <b>Blocked</b> when you couldn't reach the starting point. Press a result again to clear it. Names with <b>@</b> get this run's number, so a second run never collides with the first. Results stay in this browser: <b>New run</b> clears them, and <b>Run log</b> exports them.</p>
   <p>A call sends your voice and the board's context to the realtime provider, and uses model credit.</p>
 </div></dialog>
 
@@ -443,6 +443,7 @@ $("newBtn").onclick=()=>{
   if(!confirm("Start a new run? This clears the results and notes on this page. Download the log first to keep them."))return;
   state=fresh();save();$("log").close();go(0);toast("New run "+state.run);
 };
+$("resetBtn").onclick=()=>$("newBtn").onclick();
 $("printBtn").onclick=()=>{
   $("paper").innerHTML=`<h1>agenticq voice lab: the surveillance desk · run ${state.run}</h1>`+CHAPTERS.map((c,i)=>
     `<h2>${i+1}. ${esc(c.title)} · ${esc(c.who)}</h2><p>${esc(c.story)}</p>`+TESTS.filter(t=>t.ci===i).map(t=>{const r=res(t);

@@ -352,21 +352,28 @@ def cmd_doctor(c: dict, extra: list[str], cfg_path: str | None = None) -> None:
             say(False, f"agenticq on {cport} answers the edge login", str(ex))
     else:
         print(f"  --    agenticq is not running on {cport} (agenticq up)")
+    from . import models as modelsfile
     m = section(c, "models")
-    if m.get("file"):
-        import json
-        mf = Path(expand(m["file"]))
-        try:
-            ms = json.loads(mf.read_text())
-            for n, d in ms.items():
-                key = d.get("key", "")
-                say(not key.startswith("env:") or bool(os.environ.get(key[4:])), f"model {n}: its key {key} is set")
-            for r, n in (section(c, "agent").get("roles") or {}).items():  # critic, presenter
-                say(n in ms, f"[agent.roles] {r} = {n} is in the models file", f"add {n} to {mf}, or change the role's model")
-        except Exception as ex:
-            say(False, f"the models file {mf} reads", str(ex))
-    else:
-        say(bool(os.environ.get("OPENAI_API_KEY")), "a model: OPENAI_API_KEY is set (or [models] file)")
+    mf = expand(m["file"]) if m.get("file") else ""
+    try:
+        reg = modelsfile.load(mf)
+    except Exception as ex:
+        reg = None
+        say(False, f"the models file {mf} reads", str(ex))
+    if reg and not mf:
+        say(bool(os.environ.get("OPENAI_API_KEY")), f"models: agenticq's own ({reg.path}) - OPENAI_API_KEY is set",
+            "set OPENAI_API_KEY, or give [models] file")
+    if reg and reg.models:
+        keys = {d.get("key", "") for d in reg.models.values()}
+        for key in sorted(k for k in keys if k.startswith("env:")):
+            say(bool(os.environ.get(key[4:])), f"models: their key {key} is set")
+        print(f"  --    the chat's model: {reg.default}; offered: {', '.join(reg.models)}")
+        say(not reg.use.get("chat") or reg.use["chat"] in reg.models, f"the models file's chat model {reg.use.get('chat')} is offered",
+            f"add it to {reg.path}, or change \"use\": {{\"chat\": ...}}")
+        roles = {r: reg.use[r] for r in ("presenter", "critic") if reg.use.get(r)}
+        roles.update(section(c, "agent").get("roles") or {})   # [agent.roles] wins
+        for r, n in roles.items():
+            say(n in reg.models, f"the {r}'s model {n} is offered", f"add {n} to {reg.path}, or change the {r}'s model")
     v = section(c, "voice")
     if v.get("enabled") not in (None, False):
         if voice_on(v):
@@ -399,7 +406,9 @@ def cmd_eval(c: dict, extra: list[str]) -> None:
     e = section(c, "edge")
     url = [] if any(x.startswith("--url") for x in extra) else ["--url", f"{'https' if e.get('tls_cert') else 'http'}://localhost:{e.get('port', 8080)}"]
     hdr = section(c, "auth").get("header")
-    eval_main(url + (["--header", hdr] if hdr and "--header" not in extra else []) + extra)
+    mf = section(c, "models").get("file")
+    eval_main(url + (["--header", hdr] if hdr and "--header" not in extra else [])
+              + (["--models", expand(mf)] if mf and "--models" not in extra else []) + extra)
 
 
 def cmd_cert(c: dict, extra: list[str]) -> None:

@@ -1,5 +1,7 @@
 # Investigations in AgenticQ and QSP
 
+This is the user's guide. [investigations-internals.md](investigations-internals.md) explains how each feature works: the exact calculations behind Challenge, what-if and replay, how findings, watches and handoffs are stored and recalculated, and their limits.
+
 **Start with Challenge on a chart or an answer that has a query receipt.** Check the measure and comparison, then try a different weighting, a historical cutoff or a hypothetical. Use **Save finding** to keep working in **Desk / Investigations**. Use **Bind to V1** (or the selected view) to make a comparison travel with a board. These are separate choices.
 
 ![The investigation room shows a ranking reversal on QSP's Windfleet example](investigation-room.png)

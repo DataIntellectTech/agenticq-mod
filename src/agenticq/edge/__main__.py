@@ -59,12 +59,16 @@ def main(argv: list[str] | None = None) -> None:
     print(f"  agenticq      {c.q_host}:{c.q_port} (IPC, as {c.q_login})")
     print(f"  users         {', '.join(c.auth_modes())}")
     print(f"  access        {'public' if c.public else 'this machine only'}")
-    print(f"  models        {' '.join(proxy.names()) or 'none - give --models, or set OPENAI_API_KEY'}")
-    roles = " ".join(f"{r}={m}" for r, m in sorted(c.roles.items()))
+    print(f"  models        {' '.join(proxy.names()) or 'none - give --models, or set OPENAI_API_KEY'}"
+          f"{f'   (default {proxy.default}; from {proxy.registry.path})' if proxy.models else ''}")
+    rs = {r: c.roles.get(r) or proxy.use(r) for r in ("presenter", "critic") if c.roles.get(r) or proxy.use(r)}
+    roles = " ".join(f"{r}={m}" for r, m in sorted(rs.items()))
     print(f"  agent         {'reviewed' if c.review else 'no review'}{' · ' + roles if roles else ''}")
-    for r, m in sorted(c.roles.items()):
-        if m not in proxy.models:
-            print(f"  WARNING       [agent.roles] {r} = {m}: no such model, so it uses the chat's")
+    for r, m in sorted(rs.items()):
+        if proxy.models and m not in proxy.models:
+            print(f"  WARNING       the {r}'s model {m} is not offered, so it uses the chat's")
+    if c.voice:
+        print(f"  voice         {c.voice_realtime} (calls) · {c.voice_tts} (read out) · {c.voice_stt} (transcription)")
     for n, v in proxy.missing_keys():
         print(f"  WARNING       no key for {n}: {v} is not set")
     print(f"  MCP           {c.scheme}://localhost:{c.port}/mcp\n", flush=True)
