@@ -1,0 +1,35 @@
+# TLS and single sign-on in front of agenticq's edge.
+# oauth2-proxy (https://oauth2-proxy.github.io) signs people in with your identity provider and
+# answers Caddy's forward_auth with the user in X-Auth-Request-User; Caddy passes it to the edge as
+# X-Forwarded-User, the header agenticq.toml names. Run oauth2-proxy on 127.0.0.1:4180 with
+#   --reverse-proxy --set-xauthrequest --upstream=static://202 --email-domain=<yours>
+# and map the user name to the policy's (e.g. --user-id-claim=preferred_username).
+
+agenticq.example.com {
+	# oauth2-proxy's own pages: sign-in, callback, sign-out
+	handle /oauth2/* {
+		reverse_proxy 127.0.0.1:4180
+	}
+
+	# MCP clients and programs with an OIDC bearer token skip the browser sign-in: the edge checks the token
+	@bearer header Authorization "Bearer *"
+	handle @bearer {
+		reverse_proxy 127.0.0.1:8080
+	}
+
+	handle {
+		forward_auth 127.0.0.1:4180 {
+			uri /oauth2/auth
+			copy_headers X-Auth-Request-User
+			@unauthorized status 401
+			handle_response @unauthorized {
+				redir * /oauth2/sign_in?rd={scheme}://{host}{uri}
+			}
+		}
+		# never trust a header the client sent: only the one oauth2-proxy returned
+		request_header -X-Forwarded-User
+		reverse_proxy 127.0.0.1:8080 {
+			header_up X-Forwarded-User {http.request.header.X-Auth-Request-User}
+		}
+	}
+}

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>Sign in · agenticq</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body { display: grid; place-items: center; min-height: 100vh; min-height: 100dvh; padding: 24px 16px; }
+    .signin { position: relative; z-index: 1; width: min(400px, 100%); display: grid; gap: 22px; }
+    .signin-brand { display: grid; justify-items: center; gap: 14px; }
+    .signin-brand .di-logo { height: 58px; }
+    .signin-brand .brand-name { font-size: 22px; color: var(--text); }
+    .signin-card {
+      position: relative; background: var(--surface); border: 1px solid var(--hair-2); border-radius: 20px;
+      padding: 28px 28px 24px; box-shadow: var(--shadow-lg); backdrop-filter: blur(18px) saturate(1.2);
+      -webkit-backdrop-filter: blur(18px) saturate(1.2); display: grid; gap: 18px;
+    }
+    .signin-card h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.01em; color: var(--text); }
+    .signin-card .lead { margin: -10px 0 0; font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
+    .field { display: grid; gap: 7px; }
+    .field label { font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--text-2); }
+    .field input {
+      height: 42px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--hair-2);
+      background: var(--surface-3); color: var(--text); font: inherit; font-size: 14.5px; outline: none;
+      transition: border-color .15s, box-shadow .15s;
+    }
+    .field input:focus { border-color: color-mix(in srgb, var(--accent) 65%, transparent); box-shadow: 0 0 0 4px var(--accent-soft); }
+    .signin-card .btn-primary { height: 44px; width: 100%; justify-content: center; font-size: 14.5px; font-weight: 600; border-radius: 12px; }
+    .notice { display: flex; gap: 8px; align-items: flex-start; padding: 10px 12px; border-radius: 11px; font-size: 13px; line-height: 1.45; }
+    .notice.tone-bad { background: var(--bad-soft); color: var(--bad); border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent); }
+    .notice.tone-ok { background: var(--ok-soft); color: var(--ok); border: 1px solid color-mix(in srgb, var(--ok) 30%, transparent); }
+    .notice.tone-none { display: none; }
+    .notice svg { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+    .signin-foot { display: flex; align-items: center; justify-content: center; gap: 7px; font-size: 12px; color: var(--text-3); text-align: center; }
+    .signin-foot svg { width: 14px; height: 14px; flex: none; }
+  </style>
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="aurora a1"></span><span class="aurora a2"></span><span class="aurora a3"></span>
+    <span class="dot-grid"></span>
+  </div>
+
+  <main class="signin">
+    <div class="signin-brand">
+      <span class="di-logo" role="img" aria-label="Data Intellect"></span>
+      <span class="brand-name">agenticq</span>
+    </div>
+
+    <form class="signin-card" method="post" action="/signin" autocomplete="on">
+      <h1>Sign in</h1>
+      <p class="lead">Ask questions of your data. Every query runs as you, under your policy.</p>
+
+      <div class="notice tone-{{tone}}" role="status">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v4M12 16h.01"/></svg>
+        <span>{{message}}</span>
+      </div>
+
+      <div class="field">
+        <label for="user">User name</label>
+        <input id="user" name="user" type="text" value="{{user}}" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      </div>
+      <div class="field">
+        <label for="password">Password</label>
+        <input id="password" name="password" type="password" autocomplete="current-password" required>
+      </div>
+
+      <button id="submit" class="btn btn-primary" type="submit">Sign in</button>
+    </form>
+
+    <p class="signin-foot">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></svg>
+      Governed by qsp · every answer carries a signed receipt
+    </p>
+  </main>
+
+  <script src="signin.js"></script>
+</body>
+</html>

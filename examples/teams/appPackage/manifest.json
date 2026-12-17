@@ -1,0 +1,59 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/teams/v1.19/MicrosoftTeams.schema.json",
+  "manifestVersion": "1.19",
+  "version": "1.0.0",
+  "id": "{{TEAMS_APP_ID}}",
+  "developer": {
+    "name": "Your Organization",
+    "websiteUrl": "https://{{BOT_DOMAIN}}",
+    "privacyUrl": "https://{{BOT_DOMAIN}}/privacy",
+    "termsOfUseUrl": "https://{{BOT_DOMAIN}}/terms"
+  },
+  "icons": {
+    "color": "color.png",
+    "outline": "outline.png"
+  },
+  "name": {
+    "short": "agenticq",
+    "full": "agenticq — Governed kdb+ Analytics"
+  },
+  "description": {
+    "short": "Ask questions of your kdb+ data under qsp governance.",
+    "full": "Ask plain-English questions of kdb+ databases through agenticq. Every query runs through qsp as your signed-in identity and returns signed receipts."
+  },
+  "accentColor": "#1B2A4A",
+  "bots": [
+    {
+      "botId": "{{BOT_APP_ID}}",
+      "scopes": [
+        "personal"
+      ],
+      "isNotificationOnly": false,
+      "supportsFiles": false,
+      "commandLists": [
+        {
+          "scopes": [
+            "personal"
+          ],
+          "commands": [
+            {
+              "title": "/new",
+              "description": "Start a new agenticq conversation session"
+            },
+            {
+              "title": "/whoami",
+              "description": "Show your mapped agenticq policy user and session ID"
+            },
+            {
+              "title": "/help",
+              "description": "Show usage instructions and commands"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "validDomains": [
+    "{{BOT_DOMAIN}}"
+  ]
+}

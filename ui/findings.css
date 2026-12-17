@@ -1,0 +1,54 @@
+/* The room shares the board footprint. Keep call controls accessible. */
+#room { position:absolute; inset:0; z-index:41; display:flex; flex-direction:column; background:var(--surface-solid); font-size:14px; line-height:1.5; color:var(--text); }
+.call-view:not(.hidden) ~ #room { inset:60px 0 100px; }
+.rm-head,.rm-summary,.rm-line,.rm-tools,.rm-tabs { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.rm-head { padding:12px 18px; border-bottom:1px solid var(--hair-2); }
+.rm-head i,#rmStatus { color:var(--accent); }
+#rmStatus { font-size:12px; }
+#rmClose { margin-left:auto; }
+#rmScroll { min-height:0; overflow:auto; overscroll-behavior:contain; scrollbar-gutter:stable; background:radial-gradient(ellipse 80% 380px at 50% 0%,var(--accent-soft),transparent); }
+#rmContent { width:min(100%,1050px); margin:auto; padding:24px clamp(14px,3vw,44px) 70px; overflow-wrap:anywhere; }
+.rm-tools { align-items:end; }
+#room label { flex:1 1 170px; display:grid; min-width:0; gap:5px; font-size:12px; font-weight:550; color:var(--text-2); }
+#room :is(input,select,textarea) { font:inherit; font-size:14px; min-width:0; width:100%; border:1px solid var(--hair-3); background:var(--surface-solid); color:var(--text); border-radius:10px; padding:8px; accent-color:var(--accent); }
+#room :focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+#room small,.rm-empty { font-size:12px; color:var(--text-2); }
+.rm-empty { text-align:center; margin:12vh auto; }
+#room h2 { color:var(--text); font-size:clamp(21px,3cqw,32px); font-weight:570; letter-spacing:-.035em; line-height:1.2; margin:6px 0; }
+.rm-summary,.rm-line { justify-content:space-between; margin:16px 0; }
+.rm-summary { margin-top:30px; }
+.rm-fields { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr)); gap:10px; margin:15px 0; }
+.rm-config summary { cursor:pointer; color:var(--accent); font-weight:550; }
+.rm-tabs { margin:24px 0 14px; gap:6px; padding-top:18px; border-top:1px solid var(--hair-2); }
+.rm-pairs { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,285px),1fr)); gap:12px; }
+.rm-pair,.rm-review { border:1px solid var(--hair-2); background:var(--surface-2); padding:16px 20px; border-radius:16px; }
+.rm-pair + .rm-pair { border-style:dashed; border-color:var(--accent); }
+.rm-value { margin:8px 0 12px; }
+.rm-value > div:first-child { display:flex; justify-content:space-between; gap:10px; }
+.rm-value b { font:600 14px var(--mono); }
+.rm-track { height:6px; margin:5px 0; border-radius:6px; background:var(--surface-3); }
+.rm-track div { background:var(--grad); height:100%; border-radius:inherit; }
+.rm-value + .rm-value .rm-track div { background:var(--aqua); }
+.rm-panel { margin-top:24px; overflow-x:auto; }
+.rm-panel p { white-space:pre-wrap; }
+.rm-panel h3 { margin:14px 0; font-size:17px; letter-spacing:-.02em; }
+.rm-panel h4 { text-transform:capitalize; color:var(--accent); }
+.rm-review { margin-top:16px; }
+.rm-panel table { width:100%; border-collapse:collapse; margin:12px 0; font-variant-numeric:tabular-nums; }
+.rm-panel th,.rm-panel td { border-bottom:1px solid var(--hair-2); padding:10px 8px; text-align:right; }
+.rm-panel th { font-size:12px; color:var(--text-2); }
+.rm-panel :is(td,th):first-child { text-align:left; }
+.rm-warn { color:var(--warn); font-weight:600; background:var(--surface-2); }
+#rmError:not(:empty) { color:var(--bad); padding-top:16px; }
+.rm-save { border-top:1px solid var(--hair-2); margin-top:24px; padding-top:18px; }
+.rm-item { display:flex; gap:8px; justify-content:space-between; align-items:center; color:var(--text); width:100%; text-align:left; padding:8px; border-radius:9px; font-size:13px; }
+.rm-item:hover { background:var(--surface-2); }
+.rm-item span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+.rm-item small { color:var(--accent); }
+@container (max-width:820px) {
+  .call-view:not(.hidden) ~ #room { inset:54px 0 144px; }
+  #roomBoard span {display:none}
+  .rm-head { gap:6px; padding:8px; }
+  .rm-tabs button { padding-inline:9px; font-size:12px; }
+  .rm-panel :is(th,td) { padding:8px 4px; font-size:12px; }
+}

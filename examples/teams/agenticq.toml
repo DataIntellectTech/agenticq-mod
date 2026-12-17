@@ -1,0 +1,38 @@
+# agenticq edge configuration for the Microsoft Teams bot example.
+#
+# In production, the Teams bot verifies Microsoft's Bot Service JWT, resolves the asking user's
+# Entra ID identity to a qsp policy username, and forwards it on localhost via X-Forwarded-User.
+# Alternatively, use Entra ID OIDC bearer tokens (commented out below) with Teams Bot SSO.
+
+[qsp]
+address = "127.0.0.1:5100"
+login = "agenticq"
+password = "env:QSP_PASS"
+
+[core]
+port = 8090
+users = "~/.agenticq/users.txt"
+store = "~/.agenticq/teams-store"
+autofix = true
+
+[edge]
+port = 8080
+password = "env:EDGE_PASS"
+
+[auth]
+# Option A: trusted header from the Teams bot running on this host (or a listed proxy IP)
+header = "X-Forwarded-User"
+proxies = ["127.0.0.1"]
+
+# Option B: Entra ID OIDC bearer tokens obtained via Teams Bot SSO / OAuthConnection
+# oidc_issuer = "https://login.microsoftonline.com/<YOUR-TENANT-ID>/v2.0"
+# oidc_audience = "api://<YOUR-AGENTICQ-APP-ID>"
+# oidc_user_claim = "preferred_username"
+
+[agent]
+max_steps = 16
+
+[models]
+# Uses OPENAI_API_KEY from the environment by default, or point at a models file:
+# file = "~/.qsp/models.json"
+timeout = 120

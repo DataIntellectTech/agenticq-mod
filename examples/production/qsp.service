@@ -1,0 +1,26 @@
+# qsp, serving a policy on the data host: the one process agenticq points at.
+#   sudo cp examples/production/qsp.service /etc/systemd/system/ && sudo systemctl enable --now qsp
+# Edit the paths. Choose how qsp reaches the data:
+#   -db /data/hdb -policy /etc/qsp/policy          the HDB in qsp's own process (set -T and -w)
+#   -gw gw1:5013 -policy /etc/qsp/policy           evaluated at your gateway, -cache DIR to keep results
+# -U holds qsp's logins: the policy's users and agenticq's gateway login, with real passwords.
+[Unit]
+Description=qsp: the policy every query to the data goes through
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=qsp
+WorkingDirectory=/opt/qsp-mod
+ExecStart=/opt/kx/bin/q di/qsp/bin/serve.q -p 5100 -U /etc/qsp/users.txt \
+  -db /data/hdb -policy /etc/qsp/policy -gateway agenticq -T 60 -w 16000 -q
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadOnlyPaths=/data/hdb /etc/qsp
+
+[Install]
+WantedBy=multi-user.target

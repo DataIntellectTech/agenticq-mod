@@ -1,0 +1,72 @@
+user,query,expect,value,note
+# what this policy must mean. Run with the data loaded:
+#   q di/qsp/bin/policy.q -dir examples/gridops/policy -init ~/.agenticq/examples/gridops/db -test
+# ---- control: the whole network, who is medically dependent but not who they are
+ctrl_eng,"select from scada where date=2026.11.14, hvFeeder=`BRK_P2_F03",rows,,control sees every feeder
+ctrl_eng,"select from incidents where date=2026.11.14, depot=`EASTWOLD",rows,,...in every depot
+ctrl_eng,select count mpan from psr where medDep,runs,,control may count the medically dependent
+ctrl_eng,select address from customers,refused,address,...but sees no addresses
+ctrl_eng,select need from psr,refused,need,...nor what a customer's need is
+ctrl_eng,select phone from psr,refused,phone,...nor how to reach them
+ctrl_eng,"select from smartmeter where date=2026.11.14",refused,smartmeter,no raw smart meter data
+ctrl_eng,"select costGbp from workorders where date=2026.11.14",refused,costGbp,no costs
+ctrl_eng,"select mpan from calls where date=2026.11.14",refused,mpan,no callers' identities
+ctrl_eng,"select from welfare where date=2026.11.14",refused,welfare,welfare contacts are the welfare team's
+# ---- crews: their own depot only
+crew_brk,"exec distinct depot from select depot from incidents where date=2026.11.14",equals,enlist`BRACKENFORD,a Brackenford crew sees Brackenford's incidents
+crew_brk,"select from scada where date=2026.11.14, hvFeeder=`ASH_P1_F01",empty,,...not another depot's feeders
+crew_brk,select from customers where depot=`ASHMERE,empty,,...nor its customers
+crew_brk,select address from customers where hvFeeder=`BRK_P2_F03,rows,,a crew finds the properties on its feeders
+crew_brk,select from psr where medDep,rows,,...and who on them is medically dependent
+crew_brk,select need from psr,refused,need,...but not their need
+crew_brk,select doorstepPassword from psr,refused,doorstepPassword,...nor the doorstep password
+crew_brk,"exec distinct channel from select channel from welfare where date=2026.11.14",equals,enlist`door_knock,a crew sees the door knocks it was sent on and no other contact
+crew_ash,select from customers where depot=`BRACKENFORD,empty,,the Ashmere crew sees only Ashmere
+crew_cal,"select from primaryload where date=2026.11.25, primary=`CAL_P1",rows,,Calderwick's crew sees its primaries' load
+crew_brk,"select from smartmeter where date=2026.11.14",refused,smartmeter,no raw smart meter data
+# ---- welfare: everything about the customer, nothing about the machinery
+welfare1,select name from psr where name like "Doreen Prothero",rows,,the welfare team reads the register
+welfare1,select doorstepPassword from psr where medDep,rows,,...including the doorstep password
+welfare1,"select from scada where date=2026.11.14",refused,scada,...but no network measurements
+welfare1,"select customerMinutesLost from incidents where date=2026.11.14",refused,customerMinutesLost,...nor the regulator's measures
+# ---- planning: measurements in full, customers only as anonymous counts
+planner1,select mpan from customers,refused,mpan,no supply point identities
+planner1,select address from customers,refused,address,no addresses
+planner1,select from psr,refused,psr,nothing of the register
+planner1,"select from interruptions where date=2026.11.14",refused,interruptions,no per-customer interruptions
+planner1,"select from smartmeter where date=2026.11.14",refused,smartmeter,no raw smart meter data
+planner1,"select from lvmonitor where date=2026.09.15, secondary=`EAS_P1_F02_S004",rows,,LV questions go through lvmonitor
+planner1,"select from lvmonitor where date=2026.11.14, meters<5",empty,,which never shows fewer than five meters
+planner1,"select costGbp from workorders where date=2026.11.15",rows,,planning sees costs
+planner1,select from scada where hvFeeder=`CAL_P1_F01,refused,full table scan,every query names its dates
+# ---- regulatory: per customer by supply point, never by name
+reg1,"select from interruptions where date=2026.11.14",rows,,regulatory reads interruptions per customer
+reg1,select need from psr where medDep,rows,,...and the register's needs
+reg1,select name from psr,refused,name,...but no names
+reg1,select address from customers,refused,address,...nor addresses
+reg1,"select from scada where date=2026.11.14",refused,scada,no SCADA
+# ---- contractor: its own work orders, where it holds contracts
+greenline1,"exec distinct company from select company from workorders where date within 2026.09.01 2026.11.30",equals,enlist`Greenline,Greenline sees only Greenline's work orders
+greenline1,exec distinct depot from select depot from hvfeeders,equals,`ASHMERE`BRACKENFORD`EASTWOLD,...and the network where it holds contracts
+greenline1,select from customers,refused,customers,nothing about customers
+greenline1,"select from incidents where date=2026.11.14",refused,incidents,...or incidents
+# ---- public: outages by postal sector, nothing of the network's layout
+public105,"select from incidentareas where date=2026.11.14",rows,,the public line reads outages by sector
+public105,"select hvFeeder from incidents where date=2026.11.14",refused,hvFeeder,...but not which feeder
+public105,"select primary from incidents where date=2026.11.14",refused,primary,...nor which substation
+public105,select from customers,refused,customers,...nor anything about customers
+public105,"select from interruptions where date=2026.11.14",refused,interruptions,...nor who was off
+# ---- privacy: the only role that reads raw smart meter data
+dpo1,"select from smartmeter where date=2026.11.14, mpan=`9900010000124",rows,,the DPO reads one household's readings
+dpo1,"select sum importKwh by mpan from smartmeter where date within 2026.09.01 2026.11.30",refused,,...but not every household's for the whole autumn in one go
+dpo1,"select from scada where date=2026.11.14",refused,scada,...and nothing of the network
+# ---- director: control, planning and regulatory together - still no names, no raw meters
+director,select need from psr where medDep,rows,,a director sees the register's needs
+director,select name from psr,refused,name,...but not names
+director,"select from smartmeter where date=2026.11.14",refused,smartmeter,...nor raw smart meter data
+director,"select costGbp from workorders where date=2026.11.15",rows,,...and costs
+# ---- the stories hold
+reg1,"select ci:sum customersInterrupted from incidents where date=2026.11.14, kind=`permanent",rows,,Storm Corin's incidents
+welfare1,"select from welfare where date=2026.11.14, outcome=`number_not_recognised",rows,,a medically dependent customer's number no longer works
+ctrl_eng,"select from events where date within 2026.11.24 2026.11.27, event=`FIRM_EXCEEDED, primary=`CAL_P1",rows,,Calder Meadows' primary runs above firm in the cold snap
+ctrl_eng,"select from events where date within 2026.09.01 2026.09.30, event=`VOLTAGE_HIGH, device=`EAS_P1_F02_S004",rows,,Fenside Rise's solar pushes LV voltage over the limit

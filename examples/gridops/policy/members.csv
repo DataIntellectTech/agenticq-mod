@@ -1,0 +1,36 @@
+user,entity
+# the people, each in the group for their job
+ctrl_eng,control
+crew_ash,crew
+crew_brk,crew
+crew_cal,crew
+welfare1,welfare
+planner1,planning
+reg1,regulatory
+greenline1,contractor
+public105,public
+dpo1,privacy
+director,directors
+# the operational groups see the network's reference data
+control,network
+crew,network
+planning,network
+regulatory,network
+# a director sees what control, planning and regulatory reporting see together
+directors,control
+directors,planning
+directors,regulatory
+# everyone agenticq may act for (its gateway's scope)
+control,staff
+crew,staff
+welfare,staff
+planning,staff
+regulatory,staff
+contractor,staff
+public,staff
+privacy,staff
+directors,staff
+# who may save results out of the database (config exportgroup): no grants of its own
+planner1,exporters
+reg1,exporters
+director,exporters

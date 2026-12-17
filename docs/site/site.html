@@ -1,0 +1,848 @@
+<title>qsp and agenticq</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: an engineering reference colleagues click through, in agenticq's own finish
+   IDEA the system map: every page hangs off the five lanes a question crosses
+   PICTURE the live system map on the overview, and the lane strip that walks a real query through it
+   COLOUR agenticq's night ground, indigo-violet-aqua gradient for agenticq, aqua for qsp, glow on hover
+   TYPE Inter + JetBrains Mono
+   LAYOUT sticky top bar with search; sidebar of sections; content up to 1100px; one column under 900px */
+:root{color-scheme:dark;--bg:#05060a;--bg2:#0b0d14;--card:rgba(18,20,31,.72);--card2:rgba(26,29,44,.7);--hair:rgba(255,255,255,.07);--hair2:rgba(255,255,255,.13);--ink:#eceef7;--ink2:#a2a8c0;--ink3:#727894;--acc:#8d95ff;--acc2:#c38bff;--aqua:#5ce1cf;--ok:#3edfa0;--warn:#ffc25a;--bad:#ff6b8a;--glow:rgba(141,149,255,.30);--code:rgba(4,5,9,.6);--grad:linear-gradient(120deg,#8d95ff,#c38bff 48%,#5ce1cf);--gradt:linear-gradient(100deg,#b3b9ff,#d8b4ff 45%,#7eeadb);--qsp:#5ce1cf;--agq:#a99bff;--py:#ffc25a;--q:#7eb6ff}
+:root[data-theme=light]{color-scheme:light;--bg:#f4f5fa;--bg2:#eceef6;--card:rgba(255,255,255,.86);--card2:rgba(247,248,253,.95);--hair:rgba(20,24,50,.09);--hair2:rgba(20,24,50,.16);--ink:#141728;--ink2:#4a5070;--ink3:#6c7290;--acc:#5a62f0;--acc2:#9a5cf0;--aqua:#0f9e8c;--ok:#0d9f6c;--warn:#b37400;--bad:#d6345a;--glow:rgba(90,98,240,.22);--code:#f0f1f8;--gradt:linear-gradient(100deg,#4b53e6,#8b45e8 45%,#0f9e8c);--qsp:#0f9e8c;--agq:#6a55f0;--py:#b37400;--q:#2a6fd6}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]){color-scheme:light;--bg:#f4f5fa;--bg2:#eceef6;--card:rgba(255,255,255,.86);--card2:rgba(247,248,253,.95);--hair:rgba(20,24,50,.09);--hair2:rgba(20,24,50,.16);--ink:#141728;--ink2:#4a5070;--ink3:#6c7290;--acc:#5a62f0;--acc2:#9a5cf0;--aqua:#0f9e8c;--ok:#0d9f6c;--warn:#b37400;--bad:#d6345a;--glow:rgba(90,98,240,.22);--code:#f0f1f8;--gradt:linear-gradient(100deg,#4b53e6,#8b45e8 45%,#0f9e8c);--qsp:#0f9e8c;--agq:#6a55f0;--py:#b37400;--q:#2a6fd6}}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15.5px/1.6 Inter,system-ui,sans-serif;overflow-x:clip}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(900px 500px at 12% -10%,rgba(110,118,255,.16),transparent 60%),radial-gradient(800px 500px at 95% 0%,rgba(195,120,255,.10),transparent 60%),radial-gradient(700px 500px at 60% 110%,rgba(60,220,200,.08),transparent 60%);z-index:0}
+a{color:var(--acc);text-decoration:none}a:hover{text-decoration:underline}
+code,pre,.mono{font-family:"JetBrains Mono",ui-monospace,Menlo,monospace}
+code{font-size:.88em;background:var(--code);border:1px solid var(--hair);padding:.08em .38em;border-radius:6px}
+pre{position:relative;background:var(--code);border:1px solid var(--hair);border-radius:12px;padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.55;margin:12px 0}
+pre code{background:none;border:0;padding:0;font-size:inherit}
+.copy{position:absolute;top:8px;right:8px;font:500 11.5px Inter,sans-serif;color:var(--ink3);background:var(--card2);border:1px solid var(--hair2);border-radius:7px;padding:3px 8px;cursor:pointer;opacity:0;transition:opacity .15s}
+pre:hover .copy{opacity:1}
+.tk-c{color:var(--ink3);font-style:italic}.tk-s{color:#7eeadb}.tk-y{color:#d8b4ff}.tk-n{color:#ffc58a}.tk-k{color:#9fa6ff;font-weight:500}
+:root[data-theme=light] .tk-s{color:#0b7d6f}:root[data-theme=light] .tk-y{color:#8b45e8}:root[data-theme=light] .tk-n{color:#b45a00}:root[data-theme=light] .tk-k{color:#3b44d6}
+@media (prefers-color-scheme:light){:root:not([data-theme=dark]) .tk-s{color:#0b7d6f}:root:not([data-theme=dark]) .tk-y{color:#8b45e8}:root:not([data-theme=dark]) .tk-n{color:#b45a00}:root:not([data-theme=dark]) .tk-k{color:#3b44d6}}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;align-items:center;gap:14px;padding:10px max(3vw,16px,env(safe-area-inset-right,0px)) 10px max(3vw,16px,env(safe-area-inset-left,0px));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);border-bottom:1px solid var(--hair)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--grad);box-shadow:0 0 18px var(--glow)}
+.brand span{color:var(--ink3);font-weight:500}
+.search{position:relative;flex:1;max-width:560px;margin-left:auto}
+.search input{width:100%;font:15px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--hair2);border-radius:10px;padding:8px 12px 8px 34px;outline:none}
+.search input:focus{border-color:var(--acc);box-shadow:0 0 0 3px var(--glow)}
+.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);color:var(--ink3)}
+.results{position:absolute;top:calc(100% + 6px);left:0;right:0;background:var(--bg2);border:1px solid var(--hair2);border-radius:12px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);max-height:min(70vh,560px);overflow:auto;padding:6px}
+.results a{display:block;padding:8px 10px;border-radius:8px;color:var(--ink)}
+.results a:hover,.results a.on{background:var(--card2);text-decoration:none}
+.results small{display:block;color:var(--ink3);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kind{display:inline-block;font:500 11px "JetBrains Mono",monospace;padding:1px 6px;border-radius:5px;margin-right:8px;background:var(--card2);border:1px solid var(--hair2);color:var(--ink2);vertical-align:1px}
+.menu{display:none;background:none;border:1px solid var(--hair2);color:var(--ink);border-radius:9px;padding:6px 10px;font:500 14px Inter,sans-serif}
+.shell{position:relative;z-index:1;display:grid;grid-template-columns:250px minmax(0,1fr);gap:0;max-width:1440px;margin:0 auto}
+nav.side{position:sticky;top:57px;align-self:start;height:calc(100vh - 57px);overflow:auto;padding:18px 12px 40px max(1.5vw,16px,env(safe-area-inset-left,0px));border-right:1px solid var(--hair)}
+nav.side h4{margin:18px 10px 6px;font-size:12.5px;font-weight:600;color:var(--ink3)}
+nav.side a{display:flex;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:8px;color:var(--ink2);font-size:14.5px}
+nav.side a:hover{background:var(--card);color:var(--ink);text-decoration:none}
+nav.side a.on{background:var(--card2);color:var(--ink);box-shadow:inset 2px 0 0 var(--acc)}
+nav.side a em{font-style:normal;color:var(--ink3);font-size:12px;font-family:"JetBrains Mono",monospace}
+main{padding:28px max(3.5vw,16px,env(safe-area-inset-right,0px)) 80px max(3.5vw,16px);min-height:80vh}
+.wrap{max-width:1100px}
+h1{font-size:clamp(30px,4vw,44px);line-height:1.08;letter-spacing:-.02em;margin:.1em 0 .35em;font-weight:700}
+h1 .g,h2 .g{background:var(--gradt);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2{font-size:24px;letter-spacing:-.015em;margin:2em 0 .5em;line-height:1.2}
+h3{font-size:18px;margin:1.6em 0 .4em}
+.lead{font-size:18px;color:var(--ink2);max-width:780px;margin:0 0 22px}
+p,li{max-width:820px}
+.muted{color:var(--ink3)}
+.card{background:var(--card);border:1px solid var(--hair);border-radius:16px;padding:18px 20px;transition:border-color .2s,box-shadow .25s,transform .25s}
+a.card,.card.click{display:block;color:var(--ink);cursor:pointer}
+a.card:hover,.card.click:hover{text-decoration:none;border-color:color-mix(in srgb,var(--acc) 55%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 30%,transparent),0 14px 44px -14px var(--glow);transform:translateY(-1px)}
+.grid{display:grid;gap:14px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr))}
+.g4{grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr))}
+.fig{font-size:30px;font-weight:700;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.fig+div{color:var(--ink2);font-size:13.5px;margin-top:4px}
+.tag{display:inline-block;font:500 11.5px Inter,sans-serif;padding:2px 8px;border-radius:99px;border:1px solid var(--hair2);color:var(--ink2);white-space:nowrap;margin:0 4px 4px 0}
+.t-q{color:var(--q);border-color:color-mix(in srgb,var(--q) 45%,transparent)}
+.t-py{color:var(--py);border-color:color-mix(in srgb,var(--py) 45%,transparent)}
+.t-qsp{color:var(--qsp);border-color:color-mix(in srgb,var(--qsp) 45%,transparent)}
+.t-agq{color:var(--agq);border-color:color-mix(in srgb,var(--agq) 45%,transparent)}
+.t-ok{color:var(--ok)}.t-warn{color:var(--warn)}.t-bad{color:var(--bad)}
+.scroll{overflow-x:auto;border:1px solid var(--hair);border-radius:12px;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--hair);vertical-align:top}
+th{font-weight:600;color:var(--ink2);background:var(--card2);font-size:13px}
+tr:last-child td{border-bottom:0}
+td code{white-space:nowrap}
+/* the system map */
+.map{display:grid;grid-template-columns:minmax(0,1fr) 34px minmax(0,1.15fr) 34px minmax(0,1.1fr) 34px minmax(0,1.1fr) 34px minmax(0,1fr);align-items:stretch;margin:8px 0 6px}
+.lane{display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:16px;border:1px solid var(--hair);background:var(--card)}
+.lane h5{margin:0 0 2px;font-size:12.5px;font-weight:600;color:var(--ink3);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lane.agq{border-color:color-mix(in srgb,var(--agq) 40%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--agq) 9%,var(--card)),var(--card))}
+.lane.qsp{border-color:color-mix(in srgb,var(--qsp) 45%,transparent);background:linear-gradient(180deg,color-mix(in srgb,var(--qsp) 10%,var(--card)),var(--card))}
+.node{all:unset;box-sizing:border-box;cursor:pointer;display:block;padding:9px 11px;border-radius:11px;background:var(--card2);border:1px solid var(--hair);font-size:13.5px;line-height:1.35;transition:box-shadow .2s,border-color .2s}
+.node b{display:block;font-weight:600;font-size:14px}
+.node span{color:var(--ink3);font-size:12.5px}
+.node:hover,.node.on{border-color:color-mix(in srgb,var(--acc) 60%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent),0 0 26px -6px var(--glow)}
+.node:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.wire{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--ink3)}
+.wire i{display:block;width:100%;height:2px;background:linear-gradient(90deg,transparent,var(--acc),transparent);position:relative}
+.wire i::after{content:"";position:absolute;right:2px;top:-4px;border:5px solid transparent;border-left-color:var(--acc)}
+.wire small{writing-mode:vertical-rl;transform:rotate(180deg);font-size:11px;white-space:nowrap;letter-spacing:.01em}
+.bypass{margin-top:8px;display:flex;align-items:center;gap:10px;font-size:13px;color:var(--ink2);padding:8px 12px;border:1px dashed color-mix(in srgb,var(--qsp) 50%,transparent);border-radius:12px}
+.bypass b{color:var(--qsp)}
+.detail{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:18px}
+.detail h3{margin:0 0 6px}
+/* journey */
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;margin:6px 0 14px}
+.strip div{padding:10px 8px;border-radius:12px;border:1px solid var(--hair);background:var(--card);text-align:center;font-size:13px;color:var(--ink3);transition:all .3s}
+.strip div b{display:block;color:var(--ink2);font-size:13.5px}
+.strip div.on{color:var(--ink);border-color:color-mix(in srgb,var(--acc) 65%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--acc) 35%,transparent),0 0 30px -8px var(--glow);background:linear-gradient(180deg,color-mix(in srgb,var(--acc) 14%,var(--card)),var(--card))}
+.strip div.on b{color:var(--ink)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}
+.steps button{all:unset;cursor:pointer;font:500 13px Inter,sans-serif;padding:6px 11px;border-radius:99px;border:1px solid var(--hair2);color:var(--ink2)}
+.steps button.on{background:var(--grad);color:#0b0c14;border-color:transparent}
+.nav2{display:flex;gap:8px;margin-top:12px}
+.btn{all:unset;cursor:pointer;font:500 14px Inter,sans-serif;padding:8px 14px;border-radius:10px;border:1px solid var(--hair2);background:var(--card);color:var(--ink)}
+.btn:hover{border-color:var(--acc);box-shadow:0 0 20px -6px var(--glow)}
+.btn:focus-visible{outline:2px solid var(--acc)}
+mark{background:color-mix(in srgb,var(--ok) 22%,transparent);color:inherit;border-radius:4px;padding:0 2px;outline:1px solid color-mix(in srgb,var(--ok) 55%,transparent)}
+.shot{border-radius:14px;border:1px solid var(--hair2);overflow:hidden;background:var(--card);margin:0}
+.shot img{display:block;width:100%;height:auto}
+.shot figcaption{padding:8px 12px;font-size:13px;color:var(--ink2)}
+/* bars */
+.bars{display:grid;gap:7px}
+.bar{display:grid;grid-template-columns:96px minmax(0,1fr) 74px;gap:10px;align-items:center;font-size:13.5px}
+.bar u{display:block;height:12px;border-radius:6px;text-decoration:none}
+.bar em{font-style:normal;color:var(--ink2);text-align:right;font-variant-numeric:tabular-nums}
+/* reference */
+.sig{font:500 15px "JetBrains Mono",monospace;word-break:break-word}
+.sig .p{color:var(--acc2)}
+.def{padding:14px 16px;border-bottom:1px solid var(--hair)}
+.def:last-child{border-bottom:0}
+.def .doc{color:var(--ink2);font-size:14px;margin-top:4px;white-space:pre-wrap}
+.loc{font:12px "JetBrains Mono",monospace;color:var(--ink3)}
+details summary{cursor:pointer;color:var(--ink2);font-size:13.5px;margin-top:8px}
+.md{max-width:860px}
+.md img{max-width:100%;border-radius:10px;border:1px solid var(--hair)}
+.md table{font-size:13.5px}
+.md h1{font-size:34px}.md h2{font-size:22px}
+.toc{position:sticky;top:80px;font-size:13px;max-height:calc(100vh - 110px);overflow:auto}
+.toc a{display:block;color:var(--ink3);padding:3px 0}
+.docgrid{display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:32px}
+.filter{width:100%;max-width:420px;font:15px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--hair2);border-radius:10px;padding:8px 12px;margin:4px 0 14px;outline:none}
+.filter:focus{border-color:var(--acc)}
+.pill{display:inline-flex;gap:6px;align-items:center}
+.foot{margin-top:60px;padding-top:16px;border-top:1px solid var(--hair);font-size:13px;color:var(--ink3)}
+.quote{font-size:20px;font-weight:600;letter-spacing:-.01em;padding:16px 20px;border-radius:14px;border:1px solid var(--hair2);background:linear-gradient(120deg,color-mix(in srgb,var(--qsp) 12%,var(--card)),color-mix(in srgb,var(--agq) 12%,var(--card)))}
+@media (max-width:1100px){.map{grid-template-columns:minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr) 26px minmax(0,1fr)}.node span{display:none}}
+@media (max-width:900px){
+ .shell{grid-template-columns:minmax(0,1fr)}
+ nav.side{position:fixed;inset:57px 0 0 0;height:auto;background:var(--bg);z-index:15;border:0;padding:12px max(5vw,16px) 40px}
+ nav.side[data-closed]{display:none}
+ .menu{display:inline-block}
+ .brand span{display:none}
+ .map{grid-template-columns:minmax(0,1fr)}
+ .wire{flex-direction:row;height:30px}
+ .wire i{width:2px;height:100%;background:linear-gradient(180deg,transparent,var(--acc),transparent)}
+ .wire i::after{right:-4px;top:auto;bottom:0;border-left-color:transparent;border-top-color:var(--acc)}
+ .wire small{writing-mode:horizontal-tb;transform:none}
+ .node span{display:inline}
+ .detail,.docgrid{grid-template-columns:minmax(0,1fr)}
+ .toc{display:none}
+ .strip{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}.strip div{padding:8px 2px;font-size:11px}.strip div b{font-size:11.5px}
+}
+@media (max-width:600px){table{font-size:13px}th,td{padding:7px 8px}.bar{grid-template-columns:76px minmax(0,1fr) 60px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<header class="top">
+  <button class="menu" id="menu" aria-label="Sections">Menu</button>
+  <a class="brand" href="#overview"><i></i>qsp + agenticq <span>the system, explained</span></a>
+  <div class="search">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="q" type="search" placeholder="Search functions, tools, calls, codes, config, docs  ( / )" autocomplete="off" aria-label="Search">
+    <div class="results" id="results" hidden></div>
+  </div>
+</header>
+
+<div class="shell">
+  <nav class="side" id="side" data-closed>
+    <h4>Understand</h4>
+    <a href="#overview">The system at a glance</a>
+    <a href="#parts">Two parts: qsp and agenticq</a>
+    <a href="#journey">A question's journey</a>
+    <a href="#calls">Calls, monitors and the desk</a>
+    <a href="#investigations">Investigations</a>
+    <a href="#python">Where Python fits</a>
+    <a href="#security">Security and receipts</a>
+    <a href="#deploy">Shapes, demos and ports</a>
+    <a href="#d-agenticq-docs-plug-in-md">Plug into your estate</a>
+    <a href="#faq">FAQ and glossary</a>
+    <h4>Reference, from the code</h4>
+    <a href="#ref-qsp">qsp library <em id="n-qsp"></em></a>
+    <a href="#ref-api">qsp over IPC <em id="n-api"></em></a>
+    <a href="#ref-codes">Refusals and rules <em id="n-codes"></em></a>
+    <a href="#ref-tools">Agent tools <em id="n-tools"></em></a>
+    <a href="#ref-agenticq">agenticq q module <em id="n-agq"></em></a>
+    <a href="#ref-http">Edge HTTP routes <em id="n-http"></em></a>
+    <a href="#ref-cli">Command line <em id="n-cli"></em></a>
+    <a href="#ref-config">Configuration <em id="n-cfg"></em></a>
+    <a href="#source">Source browser <em id="n-src"></em></a>
+    <h4>Library</h4>
+    <a href="#docs">All documentation <em id="n-docs"></em></a>
+    <a href="voice-lab.html" target="_blank" rel="noopener">Voice lab: test a call ↗</a>
+  </nav>
+  <main id="view"><div class="wrap"><p class="muted">Loading the reference...</p></div></main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/marked/12.0.2/marked.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/dompurify/3.1.6/purify.min.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const slug = s => String(s).replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const fmt = n => Number(n).toLocaleString("en-GB");
+let D = null;
+const IDX = { mod: {}, fn: {}, doc: {}, tool: {}, api: {}, code: {} };
+
+/* ---------------------------------------------------------------- highlighting */
+const QKW = new Set("select exec update delete from where by lj ij aj uj pj wj each over scan prior peach within in like and or not sum avg count first last max min wavg wsum xbar xasc xdesc til enlist flip raze distinct asc desc neg abs sqrt exp log div mod type key value cols meta if do while use show string get set".split(" "));
+const PYKW = new Set("def class return import from as if elif else for while try except finally with async await yield lambda None True False and or not in is pass raise".split(" "));
+function hl(code, lang) {
+  lang = (lang || "").toLowerCase();
+  const isq = lang === "q" || lang === "k" || lang === "";
+  let rx;
+  if (isq) rx = /(^\/.*$|(?<=\s)\/(?!\/).*$)|("(?:[^"\\]|\\.)*")|(`[\w.:\/]*)|(\b\d[\d.:DTe]*[a-z]?\b)|([A-Za-z_][\w.]*)/gm;
+  else if (lang === "json") rx = /()("(?:[^"\\]|\\.)*")()|(-?\b\d[\d.e+-]*\b)|(\btrue|false|null\b)/gm;
+  else rx = /(#.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')()|(\b\d[\d.]*\b)|([A-Za-z_][\w]*)/gm;
+  let out = "", last = 0, m;
+  while ((m = rx.exec(code))) {
+    out += esc(code.slice(last, m.index));
+    const [t, c, s, y, n, w] = m;
+    if (c) out += `<span class="tk-c">${esc(t)}</span>`;
+    else if (s) out += `<span class="tk-s">${esc(t)}</span>`;
+    else if (y) out += `<span class="tk-y">${esc(t)}</span>`;
+    else if (n) out += `<span class="tk-n">${esc(t)}</span>`;
+    else if (w && (isq ? QKW.has(w) : lang === "json" ? true : PYKW.has(w))) out += `<span class="tk-k">${esc(t)}</span>`;
+    else out += esc(t);
+    last = m.index + t.length;
+    if (t.length === 0) rx.lastIndex++;
+  }
+  return out + esc(code.slice(last));
+}
+const pre = (code, lang = "q") => `<pre><button class="copy">Copy</button><code>${hl(String(code).replace(/\s+$/, ""), lang)}</code></pre>`;
+
+/* ---------------------------------------------------------------- the system map */
+const NODES = {
+  browser: { t: "Browser chat", s: "people", lane: "clients", lang: "JavaScript", repo: "agenticq", body: "The page people sign in to and ask questions in. It draws the agent's steps as it works, the answer, a designed report with charts drawn from receipted rows, and an Inspector for every receipt; with voice on, a call. Plain JavaScript with ECharts, served by the edge from <code>ui/</code>.", files: ["ui/index.html", "ui/chat.js", "ui/style.css"], links: [["Edge HTTP routes", "ref-http"], ["ui/README", "d-agenticq-ui-README-md"]] },
+  mcpclient: { t: "Claude Code and MCP clients", s: "agents", lane: "clients", lang: "any", repo: "agenticq", body: "Any MCP client connects to the edge at <code>/mcp</code> and gets the same tools the agent has - brief, query, check and the rest - each run as the signed-in user. <code>agents/</code> holds a Claude Code setup: an MCP config, a skill and an analyst subagent.", files: ["agents/AGENTS.md", "src/agenticq/edge/mcp_server.py"], links: [["Agent tools", "ref-tools"], ["agents/README", "d-agenticq-agents-README-md"]] },
+  programs: { t: "Programs over HTTP", s: "Python, shell, anything", lane: "clients", lang: "any", repo: "agenticq", body: "A program asks the agent (<code>POST /api/agent</code>, streamed as server-sent events) or brings its own logic and calls the tools one by one (<code>POST /api/{call}</code>). <code>examples/api/</code> has a standard-library Python client, a curl script and a q client.", files: ["examples/api/ask.py", "examples/api/calls.sh"], links: [["Edge HTTP routes", "ref-http"], ["examples/api", "d-agenticq-examples-api-README-md"]] },
+  qclients: { t: "q users and gateways", s: "no agenticq needed", lane: "clients", lang: "q", repo: "qsp", body: "qsp is useful on its own. Any kdb IPC client - a q session, a gateway, PyKX, qsp's own MCP server - sends a query to a qsp server and gets the same policing, refusals and receipts agenticq gets. agenticq is one client of qsp among many.", files: ["di/qsp/bin/serve.q", "di/qsp/mcp/mcp.q"], links: [["qsp over IPC", "ref-api"], ["qsp.md", "d-qsp-di-qsp-qsp-md"]] },
+  auth: { t: "Sign-in and the guard", s: "users file, SSO header, OIDC", lane: "edge", lang: "Python", repo: "agenticq", body: "Names the person behind every request: a users file (passwords plain or md5) with a signed session cookie, a header set by an SSO proxy from known addresses, or OIDC bearer tokens for MCP and APIs. Checks Host and Origin, and answers this machine only unless made public. The person becomes the login every tool runs as - never an argument a model could change.", files: ["src/agenticq/edge/auth.py", "src/agenticq/edge/app.py"], links: [["Security", "security"], ["Config: [auth]", "ref-config"]] },
+  agent: { t: "The agent", s: "loop, gate, presenter", lane: "edge", lang: "Python", repo: "agenticq", body: "One model with the tools, at most <code>max_steps</code> calls a turn. Every query passes the gate in code before it runs: a dry run validates and sizes each step through qsp, applies qsp's own fix when the refusal is only about the query's shape, and sends anything else back to the model as a refusal - nothing ran. After the answer: an optional reviewer, then a presenter that designs the report, checked against the receipts.", files: ["src/agenticq/agent/loop.py", "src/agenticq/agent/review.py", "src/agenticq/agent/prompt.py"], links: [["A question's journey", "journey"], ["agent/loop.py", "m-agenticq-src-agenticq-agent-loop-py"]] },
+  calls: { t: "Calls and the desk", s: "voice, board, boards to colleagues", lane: "edge", lang: "Python", repo: "agenticq", body: "Talk the data through: a realtime voice model, connected browser to provider over WebRTC, in front of the analyst - every question it passes on is a chat turn as the signed-in user, every figure it says checked against the receipts. Charts go on a board the voice drives; the desk keeps saved boards, runs analyses in the background or on a schedule, and hands boards to colleagues - as definitions, rerun under the recipient's own policy. The page's conductor is plain JavaScript.", files: ["src/agenticq/edge/voice.py", "src/agenticq/voice/call.py", "src/agenticq/edge/desk.py", "ui/desk.js", "ui/workspace.js", "ui/chat.js"], links: [["Calls, monitors and the desk", "calls"], ["ui/README", "d-agenticq-ui-README-md"], ["Edge HTTP routes", "ref-http"]] },
+  models: { t: "Model gateway", s: "keys, limits, providers", lane: "edge", lang: "Python", repo: "agenticq", body: "The only place model keys live (named <code>env:VAR</code>, never written down). Sends the agent's requests to OpenAI's Responses API or any OpenAI-compatible provider (OpenRouter, a local server), with a deadline, retries, a per-user rate limit and a daily token budget, and records usage. No route lets a client send a model its own prompt.", files: ["src/agenticq/edge/models.py", "src/agenticq/agent/llm.py"], links: [["Config: [models]", "ref-config"]] },
+  investigate: { t: "Investigations", s: "challenge, replay, watch", lane: "edge", lang: "Python", repo: "agenticq", body: "Test a conclusion before acting on it. The edge reruns a receipted chart's query as the user, then checks the comparison deterministically - other weightings, halves, strata, a what-if, a replay to a past cutoff - with no model. A saved finding can be watched without a model, bound to a chart so a recipient's copy recalculates under their own policy, and rehearsed against a proposed policy change.", files: ["src/agenticq/edge/analysis.py", "src/agenticq/edge/findings.py", "ui/findings.js", "src/agenticq/impact.py"], links: [["Investigations", "investigations"], ["investigations.md", "d-agenticq-docs-investigations-md"], ["Edge HTTP routes", "ref-http"]] },
+  mcp: { t: "MCP and the JSON api", s: "/mcp, /api/{call}", lane: "edge", lang: "Python", repo: "agenticq", body: "The same calls, three ways: MCP over streamable HTTP (the official SDK), a JSON api, and the browser's websocket. Each passes the core only the arguments the call declares, as the signed-in user.", files: ["src/agenticq/edge/mcp_server.py", "src/agenticq/edge/app.py"], links: [["Agent tools", "ref-tools"], ["Edge HTTP routes", "ref-http"]] },
+  sessions: { t: "Sessions and the store", s: "conversations, journal", lane: "core", lang: "q", repo: "agenticq", body: "Sessions, turns, chat messages, queries, checks, model usage and alerts: tables in memory, appended to one q journal and read back at start. One writer per store; a standby can replay it.", files: ["di/agenticq/init.q", "di/agenticq/store/init.q"], links: [["agenticq q module", "ref-agenticq"]] },
+  monitors: { t: "Monitors", s: "queries that keep running", lane: "core", lang: "q", repo: "agenticq", body: "A person's query rerun as them on an interval or a tickerplant's pulse - a fresh policy check and receipt each time - with conditions to alert on (a level crossed, a move, an outlier, a new leader). They run with no page open, survive a restart from the store, and stream results and alerts to the person's pages, where the Desk tab shows them.", files: ["di/agenticq/monitor/init.q", "di/agenticq/bin/pulse.q"], links: [["Calls, monitors and the desk", "calls"], ["agenticq.md", "d-agenticq-di-agenticq-agenticq-md"], ["The q module", "m-agenticq-di-agenticq-monitor-init-q"]] },
+  compose: { t: "Plan, scripts and fixes", s: "advice, never decisions", lane: "core", lang: "q", repo: "agenticq", body: "Checks what a question needs against the user's brief before any q is written; runs scripts of named steps (<code>r1:select ...; r2:select ...; r1 lj r2</code>); and when qsp refuses, builds candidate fixes from the parse tree and has qsp validate each as the user - only allowed fixes are offered.", files: ["di/agenticq/plan/init.q", "di/agenticq/query/init.q", "di/agenticq/fix/init.q"], links: [["agenticq q module", "ref-agenticq"]] },
+  check: { t: "Check and workspaces", s: "every number traced", lane: "core", lang: "q", repo: "agenticq", body: "Finds every number in an answer and looks for it in the receipted results it cites: matched, derived or unsupported. Saves results to a user's own workspace (q, csv, json, parquet) with the receipt beside each file.", files: ["di/agenticq/check/init.q", "di/agenticq/work/init.q"], links: [["agenticq q module", "ref-agenticq"]] },
+  policy: { t: "The policy", s: "a value, kept as files", lane: "qsp", lang: "q", repo: "qsp", body: "Who may read which tables, columns and rows, the business's terms, limits and gateways - an ordinary q value, kept as reviewed CSV files with tests of what it must mean, and checked in CI. The admin UI shows what a change does for whom before it is saved.", files: ["di/qsp/policy/init.q", "di/qsp/policy/files.q"], links: [["qsp library", "ref-qsp"], ["concepts", "d-qsp-di-qsp-docs-concepts-md"]] },
+  enforce: { t: "Rewrite and refuse", s: "the enforcement point", lane: "qsp", lang: "q", repo: "qsp", body: "Parses the query - never runs it as text - walks every part, and rewrites it with the user's row filters and columns. A query it will not run comes back as a refusal with a code, a kind (permission, shape, limit, runtime) and a subject. Also estimates size, explains the rewrite and locates q's own errors.", files: ["di/qsp/init.q", "di/qsp/core/walk.q", "di/qsp/core/codes.q"], links: [["Refusals and rules", "ref-codes"], ["How it works", "d-qsp-di-qsp-qsp-md"]] },
+  receipts: { t: "Receipts and audit", s: "signed, verifiable", lane: "qsp", lang: "q", repo: "qsp", body: "Every result comes with a receipt: who, what was asked, what ran, the filters, the partitions, the result's hash and the policy's hash, signed with an HMAC key. Anyone holding a receipt can have qsp verify it. Every decision, allowed or refused, goes to the audit log.", files: ["di/qsp/receipt/init.q"], links: [["Security and receipts", "security"]] },
+  hdb: { t: "One HDB", s: "in qsp's own process", lane: "data", lang: "q", repo: "qsp", body: "The simplest shape: <code>serve.q -db DIR -policy DIR</code> loads the database and polices every query against it. The equities and wind fleet examples run this way.", files: ["di/qsp/bin/serve.q"], links: [["Shapes", "deploy"]] },
+  gateway: { t: "An existing gateway", s: "qsp evaluates there", lane: "data", lang: "q", repo: "qsp", body: "<code>serve.q -gw HOST:PORT</code>: qsp rewrites and the gateway you already run evaluates, optionally behind qsp's cache.", files: ["di/qsp/docs/gateway.md", "di/qsp/cache/init.q"], links: [["gateway.md", "d-qsp-di-qsp-docs-gateway-md"]] },
+  estate: { t: "A whole estate", s: "compiler and executors", lane: "data", lang: "q", repo: "qsp", body: "qsp as a compiler with the policy and a catalogue but no data. It splits each query across the processes holding its rows (RDBs, HDB, reference), seals each part as a plan, and the estate's own gateway runs only sealed plans (<code>estate/exec.q</code>). The ticker demo runs this way.", files: ["di/qsp/estate/exec.q", "di/qsp/plan/init.q"], links: [["estate.md", "d-qsp-di-qsp-docs-estate-md"], ["ticker demo", "d-agenticq-examples-ticker-README-md"]] },
+};
+const LANES = [
+  ["clients", "People and programs", "", ["browser", "mcpclient", "programs", "qclients"], ""],
+  ["edge", "agenticq edge", "Python", ["auth", "agent", "models", "mcp", "calls", "investigate"], "agq"],
+  ["core", "agenticq core", "q", ["sessions", "compose", "check", "monitors"], "agq"],
+  ["qsp", "qsp", "q", ["policy", "enforce", "receipts"], "qsp"],
+  ["data", "Where the data is", "kdb+", ["hdb", "gateway", "estate"], ""],
+];
+const WIRES = ["HTTPS · WebSocket · MCP", "kdb IPC · PyKX codec", "kdb IPC · as the user", "q eval · sealed plans"];
+function mapHTML() {
+  let h = '<div class="map" role="group" aria-label="System map">';
+  LANES.forEach(([id, title, lang, nodes, cls], i) => {
+    h += `<div class="lane ${cls}"><h5><span>${esc(title)}</span>${lang ? `<span class="tag ${lang === "Python" ? "t-py" : "t-q"}">${esc(lang)}</span>` : ""}</h5>`;
+    for (const n of nodes) h += `<button class="node" data-node="${n}"><b>${esc(NODES[n].t)}</b><span>${esc(NODES[n].s)}</span></button>`;
+    h += "</div>";
+    if (i < WIRES.length) h += `<div class="wire" aria-hidden="true"><i></i><small>${esc(WIRES[i])}</small></div>`;
+  });
+  return h + `</div><div class="bypass"><b>qsp on its own</b> q sessions, gateways, PyKX and qsp's own MCP server talk to qsp directly. agenticq is one client of qsp, not a part of it.</div><div class="detail" id="detail"></div>`;
+}
+function showNode(n) {
+  const x = NODES[n]; if (!x) return;
+  document.querySelectorAll(".node").forEach(b => b.classList.toggle("on", b.dataset.node === n));
+  const repoTag = x.repo === "qsp" ? '<span class="tag t-qsp">qsp-mod</span>' : '<span class="tag t-agq">agenticq-mod</span>';
+  const langTag = x.lang === "Python" ? '<span class="tag t-py">Python</span>' : x.lang === "q" ? '<span class="tag t-q">q</span>' : `<span class="tag">${esc(x.lang)}</span>`;
+  $("#detail").innerHTML = `<div class="card"><h3>${esc(x.t)}</h3><div>${repoTag}${langTag}</div><p>${x.body}</p></div>
+   <div class="card"><div class="muted" style="font-size:13px;margin-bottom:6px">Where it is</div>${x.files.map(f => `<div class="mono" style="font-size:13px">${esc(f)}</div>`).join("")}
+   <div class="muted" style="font-size:13px;margin:12px 0 6px">Read more</div>${x.links.map(([t, h]) => `<div><a href="#${h}">${esc(t)}</a></div>`).join("")}</div>`;
+}
+
+/* ---------------------------------------------------------------- pages */
+function figures() {
+  const s = D.repos, ql = (s.qsp.stats.q?.lines || 0) + (s.agenticq.stats.q?.lines || 0), pl = s.agenticq.stats.Python?.lines || 0;
+  const qx = (IDX.mod["di.qsp"]?.exports || []).length;
+  return `<div class="grid g4" style="margin:22px 0 6px">
+   <div class="card"><div class="fig">${fmt(ql)}</div><div>lines of q: qsp ${fmt(s.qsp.stats.q?.lines || 0)}, agenticq ${fmt(s.agenticq.stats.q?.lines || 0)}</div></div>
+   <div class="card"><div class="fig">${fmt(pl)}</div><div>lines of Python, all in agenticq's edge and agent</div></div>
+   <div class="card"><div class="fig">${qx}</div><div>functions qsp exports, ${D.api.length} calls over IPC</div></div>
+   <div class="card"><div class="fig">${D.tools.length} · ${D.codes.length}</div><div>agent tools · refusal codes an agent can act on</div></div></div>`;
+}
+const SHOTS = () => {
+  const im = p => D.images.find(x => x.endsWith(p));
+  const fig = (p, c) => im(p) ? `<figure class="shot"><img loading="lazy" src="${esc(im(p))}" alt="${esc(c)}"><figcaption>${esc(c)}</figcaption></figure>` : "";
+  return `<div class="grid g2">${fig("05-receipt-inspector.png", "agenticq: an answer, and the Inspector on one of its receipts - signed and verified by qsp")}${fig("ui-lab.webp", "qsp's admin UI: one query as several users, with the row filter qsp added marked")}</div>`;
+};
+const PAGES = {
+  overview() {
+    return `<div class="wrap"><h1>Governed AI analytics on kdb+,<br><span class="g">in two parts that do one job each</span></h1>
+    <p class="lead"><b>qsp</b> decides what any piece of q may read, rewrites it to fit, and signs what came back. <b>agenticq</b> is the analyst that writes that q - a chat, an agent, an API - and it can only ever ask through qsp, as the person signed in. Click any box to see what it is and where it lives.</p>
+    ${mapHTML()}${figures()}
+    <h2>Start where you are</h2>
+    <a class="card" href="#d-agenticq-docs-plug-in-md" style="display:block;margin-bottom:14px"><b>Plug qsp and agenticq into your estate</b><p class="muted">From the gateway, RDBs and HDBs you already run to a governed estate that people and agents query from a browser, Claude Code, REST or q. Step by step, with the ticker estate as the worked example.</p></a>
+    <div class="grid g3">
+     <a class="card" href="#parts"><b>What are these two things?</b><p class="muted">qsp and agenticq side by side: what each is, who uses it, and whether one needs the other.</p></a>
+     <a class="card" href="#journey"><b>Follow one question</b><p class="muted">A real question from the ticker demo, step by step, from sign-in to signed receipt.</p></a>
+     <a class="card" href="#python"><b>Where does Python come in?</b><p class="muted">Which parts are q and which are Python, and exactly what PyKX does here.</p></a>
+     <a class="card" href="#ref-qsp"><b>Write q against qsp</b><p class="muted">Every exported function with its parameters, its comment from the source and examples from the docs.</p></a>
+     <a class="card" href="#ref-tools"><b>Call agenticq from a program</b><p class="muted">The tools, their JSON arguments, and curl, MCP and Python examples.</p></a>
+     <a class="card" href="#deploy"><b>Run a demo</b><p class="muted">Three demos, one command each, and the shapes qsp takes in production.</p></a>
+    </div>
+    <h2>What it looks like</h2>${SHOTS()}
+    ${foot()}</div>`;
+  },
+  parts() {
+    const r = D.repos;
+    return `<div class="wrap"><h1>Two parts: <span class="g">qsp and agenticq</span></h1>
+    <p class="lead">They are two products in two repositories, built to fit together. qsp works on its own. agenticq needs qsp, and adds everything a person or an agent needs to ask questions in plain words.</p>
+    <div class="quote">qsp decides and attests. agenticq advises and composes.</div>
+    <p>Anything that decides what runs, rewrites a query, or vouches for a result is qsp's. Everything else is agenticq's. Whatever agenticq produces goes back through qsp as the same user, so a fault in agenticq can make an agent slower or less helpful, but never let it read more.</p>
+    <div class="scroll"><table>
+     <tr><th></th><th><span class="tag t-qsp">qsp</span></th><th><span class="tag t-agq">agenticq</span></th></tr>
+     <tr><td><b>What it is</b></td><td>A KDB-X module, <code>di.qsp</code>: a q library and a server that polices q</td><td>A product: a q process (<code>di.agenticq</code>), a Python edge, and a browser UI</td></tr>
+     <tr><td><b>Repository</b></td><td><code>qsp-mod</code>, version ${esc(r.qsp.version)}. Follows the kdbx-modules layout, so <code>di/qsp</code> drops into that repository unchanged</td><td><code>agenticq-mod</code>, version ${esc(r.agenticq.version)}</td></tr>
+     <tr><td><b>Languages</b></td><td>q. Its admin UI is JavaScript served by q. The only Python is eval scripts in an example</td><td>q for the core, Python for the edge and the agent, JavaScript for the page</td></tr>
+     <tr><td><b>Needs the other?</b></td><td><b>No.</b> Any q client, gateway or agent can use it</td><td><b>Yes.</b> qsp ${esc(r.qsp.version)} or later, as one of the policy's gateway logins. It also loads <code>di.qsp</code> as a library for parse trees, refusal codes and q rendering - never for data</td></tr>
+     <tr><td><b>Holds data?</b></td><td>Reaches it: an HDB in its own process, a gateway it evaluates at, or an estate it plans across</td><td><b>Never.</b> There is no data in its process to leak</td></tr>
+     <tr><td><b>Decides access?</b></td><td>Yes - the only place that does</td><td>Never. It asks, as the signed-in user</td></tr>
+     <tr><td><b>Who uses it</b></td><td>kdb developers, gateway owners, permissions teams (admin UI), and any agent - including Claude Code through qsp's own MCP server</td><td>Analysts in a browser, programs over HTTP, and MCP clients such as Claude Code</td></tr>
+     <tr><td><b>Talks</b></td><td>kdb IPC: <code>(\`.qsp.execasr;q;user;ctx)</code> and <code>(\`.qsp.api;name;...)</code></td><td>HTTPS, WebSocket and MCP to people and programs; kdb IPC to its core and to qsp</td></tr>
+    </table></div>
+    <h2>qsp on its own</h2>
+    <div class="grid g2">
+     <div class="card"><b>Police an HDB</b><p class="muted"><code>q di/qsp/bin/serve.q -db DIR -policy DIR</code>. Every IPC query is rewritten with the user's rows and columns, or refused with a reason.</p></div>
+     <div class="card"><b>Front an existing gateway</b><p class="muted"><code>serve.q -gw HOST:PORT</code>: qsp rewrites, your gateway evaluates, with qsp's cache if you want it.</p></div>
+     <div class="card"><b>Govern a whole estate</b><p class="muted">A compiler with the policy and a catalogue but no data seals plans for the estate's gateway, which runs nothing else. <a href="#d-agenticq-docs-plug-in-md">Plug it in, step by step</a> · <a href="#d-qsp-di-qsp-docs-estate-md">estate.md</a></p></div>
+     <div class="card"><b>Write and review a policy</b><p class="muted"><code>qsp.adminui\`local</code>: see each user's view of real rows, test a change before saving it. <a href="#d-qsp-di-qsp-docs-ui-md">ui.md</a></p></div>
+     <div class="card"><b>Give an agent q, safely</b><p class="muted">qsp's MCP server is a q process: Claude Code gets qsp's calls as tools, bound to one user. No Python, no Node. <a href="#d-qsp-di-qsp-mcp-README-md">mcp/README</a></p></div>
+     <div class="card"><b>From Python</b><p class="muted">Any kdb IPC client works, PyKX included. <a href="#python">Example</a>.</p></div>
+    </div>
+    <h2>What agenticq adds on top</h2>
+    <div class="scroll"><table>
+     <tr><th>for</th><th>agenticq gives</th><th>where</th></tr>
+     <tr><td>People</td><td>Sign-in (users file, SSO proxy, OIDC), a chat that keeps conversations, designed reports drawn from receipted rows, an Inspector for every receipt</td><td><span class="tag t-py">edge</span><span class="tag">ui</span></td></tr>
+     <tr><td>The agent</td><td>A loop with the tools, a gate that checks and sizes every query through qsp before it runs, qsp's fixes applied without a model call, a presenter for the report, an optional reviewer</td><td><span class="tag t-py">agent</span></td></tr>
+     <tr><td>Models</td><td>One gateway holding the keys: OpenAI's Responses API or any OpenAI-compatible provider, with deadlines, retries, per-user rate limits and token budgets</td><td><span class="tag t-py">edge</span></td></tr>
+     <tr><td>Queries</td><td>Scripts of named steps, checks before running, refusals turned into fixes qsp has allowed, did-you-mean for names</td><td><span class="tag t-q">core</span></td></tr>
+     <tr><td>Trust</td><td>Every number in an answer looked for in the receipts it cites: matched, derived or unsupported</td><td><span class="tag t-q">core</span></td></tr>
+     <tr><td>Calls</td><td>Talk it through with a realtime voice in front of the analyst, charts on a board it drives, live views and server monitors that alert, scheduled briefings, and boards handed to a colleague that run again under their own permissions. <a href="#calls">More</a></td><td><span class="tag t-py">edge</span><span class="tag t-q">core</span><span class="tag">ui</span></td></tr>
+     <tr><td>Investigations</td><td>Challenge a conclusion (other weightings, periods, strata), replay a rule to a past moment with late data counted, watch a saved finding without a model, hand off a comparison that recalculates for each reader, and rehearse a policy change against everyone's saved work. <a href="#investigations">More</a></td><td><span class="tag t-py">edge</span><span class="tag">ui</span></td></tr>
+     <tr><td>Teams</td><td>MCP over HTTP for every user at once, a JSON api, workspaces of saved results with their receipts, learning metrics, an eval harness</td><td><span class="tag t-q">core</span><span class="tag t-py">edge</span></td></tr>
+    </table></div>
+    ${foot()}</div>`;
+  },
+  calls() {
+    const doc = (id, t) => `<a href="#d-${slug(id)}">${t}</a>`;
+    return `<div class="wrap"><h1>Calls, monitors <span class="g">and the desk</span></h1>
+    <p class="lead">With voice on (<code>[voice] enabled</code>), the browser chat takes calls: talk the data through, see it on a board, leave things watching, and hand the board to a colleague. None of it widens what anyone can read - every query still goes through qsp as the person signed in, with a receipt.</p>
+    <div class="grid g2">
+     <div class="card"><b>The call</b><p class="muted">A realtime voice model, browser to provider over WebRTC, in front of the analyst. It says a few words and passes anything about the data on as a chat turn; the page's conductor, plain JavaScript, times what it is told and checks every figure it says against the call's receipts, cueing a correction for one that does not trace. ${doc("agenticq:ui/README.md", "The call")}</p></div>
+     <div class="card"><b>The board</b><p class="muted">Up to eight views the voice puts up and changes - charts drawn by the report's renderers from receipted rows, never figures the model wrote. Annotations, indicators, replay, linked zoom, undo; PNG, CSV, report, slides and workbook downloads. Overlays are illustrations, not evidence.</p></div>
+     <div class="card"><b>Live views and monitors</b><p class="muted">A view kept live becomes a server monitor in the core: its query rerun as its owner every few seconds or on a tickerplant pulse, each run with a fresh policy check and receipt, its conditions evaluated on every row (up to 10,000). Twelve per person; they run with no page open and survive a restart. One that fails says why. ${doc("agenticq:di/agenticq/agenticq.md", "Monitors")}</p></div>
+     <div class="card"><b>The Desk tab</b><p class="muted">Everything running for someone, in the sidebar: each monitor's state and condition with pause, resume, edit and cancel; the last 50 alerts with receipts; background and scheduled analyses and their answers; saved boards to reopen - rerun as whoever opens them. A chip in the top bar counts monitors and flags new alerts.</p></div>
+     <div class="card"><b>Hand a board to a colleague</b><p class="muted">Send the board on screen, or a saved one, to another login with a note. They get the definitions - queries, charts, questions - never the data: opened, each query runs again as them under their own policy, with their own receipts, and they are told where their rows differ from yours. Unlike a shared screen, it cannot show anyone more than they may see. ${doc("agenticq:ui/README.md", "Sending a board")}</p></div>
+     <div class="card"><b>Try it</b><p class="muted"><code>examples/run.sh largeequities</code>, sign in as <code>llmu2</code>, start a call. The <a href="voice-lab.html" target="_blank" rel="noopener">voice lab</a> is a surveillance analyst's afternoon with the answers to expect from the demo's planted patterns: INTC's quote-led gap, an algo ranking that reverses like for like, an account with an edge, a board recalculated for <code>llmu4</code> and refused to <code>llmu3</code>, a steward's policy rehearsal. The <a href="voice-lab-classic.html" target="_blank" rel="noopener">ticker lab</a> covers live monitors on <code>examples/run.sh ticker</code>. ${doc("agenticq:examples/largeequities/README.md", "The largeequities example")}</p></div>
+    </div>
+    <h2>Where each part is</h2>
+    <div class="scroll"><table><tr><th>part</th><th>where</th><th>reference</th></tr>
+     <tr><td>The voice's session and tools</td><td><code>src/agenticq/edge/voice.py</code>, <code>src/agenticq/voice/call.py</code></td><td><a href="#ref-http">/api/voice/*</a></td></tr>
+     <tr><td>The conductor, the board, the Desk tab</td><td><code>ui/chat.js</code>, <code>ui/desk.js</code>, <code>ui/workspace.js</code></td><td>${doc("agenticq:ui/README.md", "ui/README")}</td></tr>
+     <tr><td>Saved boards, boards sent to colleagues, analyses apart</td><td><code>src/agenticq/edge/desk.py</code></td><td><a href="#ref-http">/api/desk</a></td></tr>
+     <tr><td>Monitors</td><td><code>di/agenticq/monitor/init.q</code>; the tickerplant relay <code>di/agenticq/bin/pulse.q</code></td><td><a href="#m-${slug("agenticq:di/agenticq/monitor/init.q")}">the module</a> · <a href="#ref-http">/api/monitor</a></td></tr>
+     <tr><td>Running it: storage, limits, networks</td><td><code>AGENTICQ_DESK_DIR</code>, <code>monitorrows</code></td><td>${doc("agenticq:docs/operations.md", "operations.md")}</td></tr>
+    </table></div>
+    ${foot()}</div>`;
+  },
+  investigations() {
+    const doc = (id, t) => `<a href="#d-${slug(id)}">${t}</a>`;
+    const shot = D.images.find(x => x.endsWith("/investigation-room.png"));
+    const algo = "select n:count i,slip:avg slip by algo,difficulty from update difficulty:?[spr>6;`hard;`easy] from update spr:1e4*(ask-bid)%0.5*ask+bid,slip:1e4*?[side=`buy;1;-1]*(avgPx-arrivalPx)%arrivalPx from aj[`sym`time;select time,sym,side,algo,arrivalPx,avgPx from orders where date=2026.10.07,not null avgPx;select time,sym,bid,ask from quotes where date=2026.10.07]";
+    return `<div class="wrap"><h1>Investigations: <span class="g">test a conclusion before acting on it</span></h1>
+    <p class="lead">Start from a chart or an answer with a receipt and ask what would change your mind. The edge reruns the source query as you through qsp, then works out the comparisons itself, with no model and no figure a model wrote. Derived values are labelled as derived; the receipt covers the source result. Save what you find, watch it, replay it to a past moment, or hand it to a colleague whose copy recalculates under their own policy.</p>
+    <h2>A finding that changes your mind</h2>
+    <p>In the largeequities example, which execution algo had the worst slippage against arrival price on 7 October 2026? IS, by a clear margin - until you ask whether the algos were given equally hard orders. About 70% of IS's orders arrived with a spread wider than 6 bps, against 26-28% for the others:</p>
+    <div class="scroll"><table><tr><th>IS against TWAP, bps per order</th><th>IS</th><th>TWAP</th><th>worse</th></tr>
+     <tr><td><code>llmu2</code>, all orders, weighted by orders</td><td>2.9078</td><td>2.4448</td><td>IS</td></tr>
+     <tr><td>Same result, equal weight for easy and hard orders</td><td>2.5828</td><td>2.7580</td><td>TWAP</td></tr>
+     <tr><td>Easy orders only</td><td>1.7770</td><td>2.1163</td><td>TWAP</td></tr>
+     <tr><td>Same board opened by <code>llmu4</code>, who sees MSFT orders only</td><td>3.0033</td><td>2.2402</td><td>IS</td></tr>
+    </table></div>
+    <p class="muted">The first three come from one result: the challenge finds the reversal by matching within difficulty. The fourth comes from a different access policy. Either can change a ranking. The query, as <code>llmu2</code>:</p>
+    ${pre(algo)}
+    ${shot ? `<figure class="shot"><img loading="lazy" src="${esc(shot)}" alt="The investigation room showing the ranking reversal"><figcaption>The investigation room on another reversal, in the Windfleet example: observed, and with equal weight per shared site</figcaption></figure>` : ""}
+    <h2>What it does</h2>
+    <div class="grid g2">
+     <div class="card"><b>Challenge</b><p class="muted">Equal-row and weighted means, totals, earlier and later halves, trimmed extremes, each stratum left out, and equal weight per shared stratum, with any change of direction flagged. These are sensitivity checks, not significance tests. <b>Ask for counterevidence</b> starts a separate read-only analyst turn that must come back with fresh receipts.</p></div>
+     <div class="card"><b>Replay and backtest</b><p class="muted">Move a cutoff through the observations and run a rule: above or below a threshold, a second condition, consecutive readings, a maximum gap. With an outcome flag it scores hits, misses, unmatched alerts and lead time. An availability column delays each reading to when it actually arrived, so late data counts as late.</p></div>
+     <div class="card"><b>What if</b><p class="muted">Change the first measure by a percentage, or leave one stratum out of both sides, everything else held fixed. Observed and hypothetical share a scale and are labelled apart. It is arithmetic, not a model of what would happen.</p></div>
+     <div class="card"><b>Watch a conclusion</b><p class="muted">A saved finding rechecked by the edge every 5 to 1,440 minutes as its owner, without a model. A change of direction, a lost comparison or a new or resolved challenge goes into its history and flags the Desk, and an active call is told. A failed recheck pauses the watch. Separate from a live chart's monitor.</p></div>
+     <div class="card"><b>Hand off a board that recalculates</b><p class="muted">Bind a comparison to a chart and send the board as usual. The recipient's copy reruns the query and the comparison under their own permissions. The sender's caption, row count, question and verdict never travel; only the calculation and its group labels do.</p></div>
+     <div class="card"><b>Keep the investigation</b><p class="muted">Private assumptions, hypotheses, evidence, open questions and decisions beside the saved comparison, with its evidence history and links to independent reviews. Reopen it in a new chat or call and carry on.</p></div>
+     <div class="card"><b>Find disputed definitions</b><p class="muted">Findings saved under one business term but calculated differently (another template, weighting or aggregation) are grouped as candidate definitions for a steward, with owners, examples and usage counts.</p></div>
+     <div class="card"><b>Rehearse a policy change</b><p class="muted">Before a policy change ships, rerun everyone's saved work under the current and proposed policies on staging copies: which queries would be refused, rewritten or give different results, and which saved conclusions would flip. Offline; it never edits a policy.</p></div>
+    </div>
+    <h2>On a call</h2>
+    <p>The voice has one tool for all of it, <code>investigate</code>: <i>"Challenge this view, matching within site"</i>, <i>"What if the first rate fell ten percent?"</i>, <i>"Replay this to seven o'clock"</i>, <i>"Save this as fleet reliability and watch it every fifteen minutes"</i>, <i>"Bind it to the chart"</i>. It saves, binds, adds notes or starts a watch only when asked, and is told to call a scenario a scenario.</p>
+    <h2>Rehearse a policy change</h2>
+    <p>Run as the data steward, from the checkout, on trusted staging copies of both policies, the database and the Desk folder. Each policy's <code>defs.q</code> runs as code in its own q process.</p>
+    ${pre(`.venv/bin/python -m agenticq.impact \\
+  --before /staging/current-policy --after /staging/proposed-policy \\
+  --desk /staging/boards --db /staging/hdb --measure --out /staging/review-01`, "sh")}
+    <p class="muted">Without <code>--measure</code> it only compares how each policy admits and rewrites the queries. With it, it runs them, compares result digests and recalculates saved comparisons. <code>--store</code> adds monitors and answered questions. It writes <code>impact.json</code> (each workload's status, conclusions before and after) and draft <code>terms.proposed.csv</code> and <code>tests.proposed.csv</code> for the usual policy review. On largeequities, taking client accounts away from <code>llmu2</code> blocks the saved finding on account A7's edge and leaves the algo findings, the INTC board and the boards handed to others untouched.</p>
+    <h2>Where its evidence stops</h2>
+    <div class="scroll"><table><tr><th>limit</th><th>why it matters</th></tr>
+     <tr><td>The full result up to <code>monitorrows</code> (10,000 rows), 250 groups, 100 strata</td><td>Aggregate first. A refreshed chart still shows the usual display cap.</td></tr>
+     <tr><td>Replay uses today's data under today's policy</td><td>It does not restore earlier database or policy versions; later corrections can leak in. Use one row per reading, one time zone, and an availability column for late arrivals.</td></tr>
+     <tr><td>Sensitivity, not statistics</td><td>A flipped direction says the conclusion is fragile, not why. No significance, no causation.</td></tr>
+     <tr><td>One Desk edge runs the watches</td><td>Scans every 20 seconds while it runs; no email or external alerts. 80 findings and 12 watches a person.</td></tr>
+     <tr><td>What a finding keeps</td><td>Queries, labels, notes, receipt references, never result tables. Protect <code>AGENTICQ_DESK_DIR</code> as sensitive storage.</td></tr>
+    </table></div>
+    <h2>Where each part is</h2>
+    <div class="scroll"><table><tr><th>part</th><th>where</th><th>reference</th></tr>
+     <tr><td>The calculations: comparisons, challenges, scenarios, replay</td><td><code>src/agenticq/edge/analysis.py</code></td><td><a href="#m-${slug("agenticq:src/agenticq/edge/analysis.py")}">the module</a></td></tr>
+     <tr><td>Saved findings, watches, notes, independent reviews</td><td><code>src/agenticq/edge/findings.py</code></td><td><a href="#ref-http">/api/findings</a></td></tr>
+     <tr><td>Full rows for the edge, as the user, with a receipt</td><td>the core's edge-only <code>evidence</code> op, <code>di/agenticq/ipc/init.q</code></td><td><a href="#m-${slug("agenticq:di/agenticq/ipc/init.q")}">the module</a></td></tr>
+     <tr><td>The investigation room</td><td><code>ui/findings.js</code>, <code>ui/findings.css</code></td><td>${doc("agenticq:docs/investigations.md", "investigations.md")}</td></tr>
+     <tr><td>The voice's <code>investigate</code> tool</td><td><code>src/agenticq/voice/call.py</code></td><td><a href="#calls">Calls</a></td></tr>
+     <tr><td>Bound comparisons in saved and sent boards</td><td><code>src/agenticq/edge/desk.py</code>, <code>ui/desk.js</code></td><td><a href="#ref-http">/api/desk</a></td></tr>
+     <tr><td>Policy rehearsal</td><td><code>src/agenticq/impact.py</code>, <code>di/agenticq/bin/impact.q</code></td><td><a href="#m-${slug("agenticq:src/agenticq/impact.py")}">the module</a></td></tr>
+    </table></div>
+    <div class="card" style="margin-top:18px"><b>Try it</b><p class="muted"><code>examples/run.sh largeequities</code>, sign in as <code>llmu2</code>. The <a href="voice-lab.html" target="_blank" rel="noopener">voice lab</a> walks through every capability above with the answers to expect: the algo reversal, a what-if, a watched finding and a competing definition, account A7's edge replayed with and without a reporting delay, a board handed to <code>llmu4</code> and <code>llmu3</code>, and the policy rehearsal. ${doc("agenticq:docs/investigations.md", "The full guide")}</p></div>
+    ${foot()}</div>`;
+  },
+  journey() { return `<div class="wrap"><h1>A question's <span class="g">journey</span></h1><p class="lead">One real question, asked in the ticker demo on 1 December 2026 as <code>trader1</code>, who covers clients C1 and C2. Every payload below was captured from that run.</p><div id="jr"></div>${foot()}</div>`; },
+  python() {
+    const bars = repo => {
+      const st = D.repos[repo].stats, order = ["q", "Python", "JavaScript", "CSS", "HTML", "shell", "Markdown"], max = Math.max(...Object.values(D.repos.qsp.stats).concat(Object.values(D.repos.agenticq.stats)).map(x => x.lines));
+      const col = { q: "var(--q)", Python: "var(--py)", JavaScript: "var(--acc2)", CSS: "var(--acc)", HTML: "var(--acc)", shell: "var(--ink3)", Markdown: "var(--ink3)" };
+      return `<div class="bars">${order.filter(l => st[l]).map(l => `<div class="bar"><span>${l}</span><u style="width:${Math.max(1, 100 * st[l].lines / max)}%;background:${col[l]}"></u><em>${fmt(st[l].lines)}</em></div>`).join("")}</div>`;
+    };
+    return `<div class="wrap"><h1>Where <span class="g">Python</span> fits</h1>
+    <p class="lead">qsp is all q. agenticq is q at its core and Python at its edge. Python faces people, programs and model providers; q holds the policy, the conversations and every decision about data. The two speak kdb IPC to each other.</p>
+    <div class="grid g2"><div class="card"><b>qsp-mod</b> <span class="muted">lines by language</span><div style="margin-top:12px">${bars("qsp")}</div><p class="muted" style="font-size:13px">The Python here is eval scripts under <code>examples/agents/eval</code>; the JavaScript is the admin UI, served by q.</p></div>
+    <div class="card"><b>agenticq-mod</b> <span class="muted">lines by language</span><div style="margin-top:12px">${bars("agenticq")}</div><p class="muted" style="font-size:13px">Python is the edge and the agent (<code>src/agenticq</code>); q is the core (<code>di/agenticq</code>); JavaScript is the page.</p></div></div>
+    <h2>Each part, and its language</h2>
+    <div class="scroll"><table><tr><th>part</th><th>language</th><th>why that language</th></tr>
+     <tr><td>qsp: policy, rewrite, refusals, receipts, audit</td><td><span class="tag t-q">q</span></td><td>Enforcement belongs where the q runs, reading q's own parse trees. No dependencies: a KDB-X module.</td></tr>
+     <tr><td>agenticq core: sessions, store, plan, scripts, fixes, check, workspaces</td><td><span class="tag t-q">q</span></td><td>It builds and checks q, uses di.qsp's parse trees and renderer, and keeps its journal as a q log.</td></tr>
+     <tr><td>agenticq edge: sign-in, HTTP, WebSocket, MCP, metrics</td><td><span class="tag t-py">Python</span></td><td>The official MCP SDK, Starlette and uvicorn, OIDC (PyJWT): the web's tools are Python's.</td></tr>
+     <tr><td>The agent and the model gateway</td><td><span class="tag t-py">Python</span></td><td>Model APIs over httpx, JSON schema checks, templated prompts - and the keys stay out of the q process.</td></tr>
+     <tr><td>The browser page</td><td><span class="tag">JavaScript</span></td><td>Plain JavaScript and ECharts, no build step.</td></tr></table></div>
+    <h2>What PyKX does here, and what it doesn't</h2>
+    <div class="grid g2"><div class="card"><b>It does</b><p>Encode and decode kdb IPC messages in the edge (<code>src/agenticq/edge/qconn.py</code>): <code>kx.toq</code>, <code>kx.serialize</code>, <code>kx.deserialize</code>. The edge keeps its own pool of 16 asyncio connections to the core, one request in flight on each, so a request waiting on q costs no CPU.</p></div>
+    <div class="card"><b>It doesn't</b><p>Run q. PyKX is used unlicensed (<code>PYKX_UNLICENSED=true</code>): no embedded q, no licence in the edge. PyKX's own async connection polls in a loop while it waits, which kept a core busy per request in flight - so the edge does its own socket handling.</p></div></div>
+    <h2>Python straight to qsp</h2>
+    <p>qsp speaks kdb IPC, so Python can use it without agenticq. This was run against the ticker demo's compiler as its gateway login, acting for <code>trader2</code>:</p>
+    ${pre(`import os
+os.environ.setdefault("PYKX_UNLICENSED", "true")          # IPC only: no q licence needed
+import pykx as kx
+
+q = kx.SyncQConnection("localhost", 5020, username="gateway", password="demo", no_ctx=True)
+msg = kx.toq([kx.SymbolAtom(".qsp.execasr"),             # (\`.qsp.execasr; query; user)
+              kx.CharVector("select n:count price by sym from trade where date=2026.12.01"),
+              kx.SymbolAtom("trader2")])
+r = q(msg).py()
+r["status"], r["receipt"]["kid"], r["receipt"]["user"]    # ('ok', 'k20261202020850592999511', 'trader2')
+r["result"]                                               # {('AAPL',): {'n': 38801}, ...}`, "python")}
+    <p class="muted">Send the message as a list headed by a symbol, as above: <code>q(".qsp.execasr", ...)</code> sends a string, which qsp polices as a query. <code>no_ctx=True</code> stops PyKX querying the server on connect.</p>
+    <h2>Python to agenticq</h2>
+    <p>Through the edge's HTTP api, with the standard library only (<a href="#d-agenticq-examples-api-README-md">examples/api</a>):</p>
+    ${pre(`AGENTICQ_PASSWORD=demo python3 examples/api/ask.py "How did my clients' fills split between lit venues and the dark pool today?" \\
+  --url http://localhost:8082 --user trader1 --report`, "sh")}
+    ${foot()}</div>`;
+  },
+  security() {
+    return `<div class="wrap"><h1>Security and <span class="g">receipts</span></h1>
+    <p class="lead">qsp is the enforcement point. agenticq is trusted to name the right user and to compose; the edge is trusted to authenticate. Model providers and the models are trusted with nothing but the prompts they are sent.</p>
+    <div class="grid g3">
+     <div class="card"><b>The user is the login</b><p class="muted">Nothing in a conversation changes who the tools run as. A prompt injection can ask for more; every query still runs through qsp as the signed-in person.</p></div>
+     <div class="card"><b>Refusals are data</b><p class="muted">A permission refusal gets no fix, only the names the user can read. A shape refusal gets fixes qsp has already validated as that user.</p></div>
+     <div class="card"><b>Results are signed</b><p class="muted">Each receipt is an HMAC over who, what was asked, what ran, the filters, partitions, result hash and policy hash. qsp verifies any receipt shown to it.</p></div></div>
+    <h2>A receipt, as qsp issued it</h2>
+    <p>From the journey's question: trader1's query, with the client filter qsp added, signed with the demo's receipt key.</p>
+    ${pre(JSON.stringify(RECEIPT, null, 1), "json")}
+    ${pre(`h:hopen \`:localhost:5020:gateway:demo
+r:h(\`.qsp.api;\`receipt;"G"$"${RECEIPT.id}")\`receipt
+h(\`.qsp.api;\`verify;r)        / valid| 1   stored| 1`)}
+    <h2>Threats, and what stops them</h2>
+    <div class="scroll"><table><tr><th>threat</th><th>defence</th></tr>
+     <tr><td>An agent reads what its user may not</td><td>Every query, fix, term and estimate goes through qsp as the user</td></tr>
+     <tr><td>Prompt injection asks for more</td><td>The user is the login, never an argument a model supplies</td></tr>
+     <tr><td>One user reads another's results</td><td>Sessions are their user's own; receipts, checks and saves are refused unless the receipt names the caller</td></tr>
+     <tr><td>A forged login</td><td>The core takes only its policy's users, gateways, admins and edges, checked by <code>-U</code>; the edge signs people in, checks Host and Origin, and answers this machine only unless made public</td></tr>
+     <tr><td>The model keys</td><td>In the edge's environment, named <code>env:VAR</code>; never in a file, a command line or a browser</td></tr>
+     <tr><td>A client spends the models on its own prompts</td><td>No route sends a model a client's prompt: the agent builds every request</td></tr>
+     <tr><td>A path out of a workspace</td><td>Names from a fixed set of characters; every path resolved and refused unless inside the user's folder</td></tr>
+     <tr><td>A slow model or a slow qsp</td><td>A deadline on every model request; every async qsp call fails after <code>calltimeout</code>; nothing in the core waits</td></tr>
+     <tr><td>An estate executor runs something else</td><td>It runs only plans sealed with its class's plan key, from the compiler's login: a plain query is refused</td></tr></table></div>
+    <p class="muted">Not defended here: injection carried in the data itself (results reach the model as data), and a compromised qsp - it is the enforcement point. <a href="#d-qsp-di-qsp-docs-security-review-md">qsp's security review</a> · <a href="#d-agenticq-docs-architecture-md">agenticq's architecture</a></p>
+    <h2>The rules every query obeys</h2>
+    <p>Generated from qsp's rule table - what an agent is told before it writes q, each with the refusal it produces. <a href="#ref-codes">All refusal codes</a>.</p>
+    <div class="grid g2">${D.rules.map(r => `<div class="card"><span class="kind">${esc(r.id)}</span><b>${esc(r.rule)}</b></div>`).join("")}</div>
+    ${foot()}</div>`;
+  },
+  deploy() {
+    return `<div class="wrap"><h1>Shapes, <span class="g">demos and ports</span></h1>
+    <p class="lead">qsp takes the shape of the estate it guards. agenticq does not change between them: it points at a qsp server, and whatever is behind it is qsp's business.</p>
+    <div class="grid g3">
+     <div class="card"><span class="tag t-qsp">shape 1</span><h3 style="margin-top:6px">One HDB</h3><p class="muted">qsp loads the database and polices it in-process.</p>${pre("q di/qsp/bin/serve.q -p 5100 -db DIR \\\n  -policy DIR -gateway agenticq", "sh")}</div>
+     <div class="card"><span class="tag t-qsp">shape 2</span><h3 style="margin-top:6px">Your gateway</h3><p class="muted">qsp rewrites; your gateway evaluates, with qsp's cache if wanted.</p>${pre("q di/qsp/bin/serve.q -p 5100 -gw HOST:PORT \\\n  -policy DIR -cache", "sh")}</div>
+     <div class="card"><span class="tag t-qsp">shape 3</span><h3 style="margin-top:6px">An estate</h3><p class="muted">A compiler plans across RDBs, HDBs and reference processes; their gateway runs sealed plans. <a href="#d-agenticq-docs-plug-in-md">Set one up</a></p>${pre("q di/qsp/examples/ticker/compiler.q -p 5020 \\\n  -keys KEYS -exec gw=HOST:5023", "sh")}</div></div>
+    <h2>Three demos, one command each</h2>
+    <div class="scroll"><table><tr><th>demo</th><th>run</th><th>open</th><th>sign in as (password <code>demo</code>)</th><th>shows</th></tr>
+     <tr><td><b>Equities</b></td><td><code>examples/run.sh equities</code></td><td>localhost:8080</td><td>quant1, llm1, sales_na, sales_emea, cash_head, etf_head, compliance1</td><td>terms, rows and columns hidden by role, embargoes, refusals with fixes</td></tr>
+     <tr><td><b>Wind fleet</b></td><td><code>examples/run.sh windfleet</code></td><td>localhost:8081</td><td>ops_lead, northsea_eng, researcher</td><td>the same agent on data it has never seen: only the policy and a page of guidance change</td></tr>
+     <tr><td><b>Ticker estate</b></td><td><code>examples/run.sh ticker</code></td><td>localhost:8082</td><td>trader1, trader2, tca1, tca2, delayed1, llm1, comp1</td><td>the production path: compiler, sealed plans, two RDBs, an HDB, a reference process, signed receipts</td></tr></table></div>
+    <p class="muted">Run from agenticq-mod with qsp-mod beside it and a model key (<code>OPENAI_API_KEY</code>). The ticker demo also needs the ticker stack: <a href="#d-agenticq-examples-ticker-README-md">examples/ticker</a>.</p>
+    <h2>Ports</h2>
+    <div class="scroll"><table><tr><th>process</th><th>port</th><th>language</th><th>who talks to it</th></tr>
+     <tr><td>agenticq edge</td><td>8080 (8081, 8082 in demos)</td><td><span class="tag t-py">Python</span></td><td>browsers, programs, MCP clients - over HTTPS behind TLS in production</td></tr>
+     <tr><td>agenticq core</td><td>8090</td><td><span class="tag t-q">q</span></td><td>the edge, admins, q clients - kdb IPC</td></tr>
+     <tr><td>qsp server</td><td>5100 (5110 wind fleet)</td><td><span class="tag t-q">q</span></td><td>agenticq core, gateways, q users - kdb IPC</td></tr>
+     <tr><td>qsp compiler (estate)</td><td>5020</td><td><span class="tag t-q">q</span></td><td>agenticq core, q users - kdb IPC</td></tr>
+     <tr><td>estate gateway with exec.q</td><td>5023</td><td><span class="tag t-q">q</span></td><td>the compiler only, with sealed plans</td></tr>
+     <tr><td>ticker: tp, rdb1, hdb, gw, tca, feed, rdb2, eod, reference</td><td>5010-5018</td><td><span class="tag t-q">q</span></td><td>the estate's own processes, unchanged</td></tr></table></div>
+    <h2>For a team</h2>
+    <p><a href="#d-agenticq-examples-production-README-md">examples/production</a> lays out qsp on the data host and agenticq behind TLS (Caddy) and your SSO (oauth2-proxy), as systemd services, scraped by Prometheus. <a href="#d-agenticq-docs-operations-md">operations.md</a> covers logins, keys, the store and upgrades.</p>
+    ${foot()}</div>`;
+  },
+  faq() {
+    const qa = [
+      ["Are qsp and agenticq one thing?", "No. Two repositories, two products. qsp is a q library and server that decides what q may read. agenticq is a chat, agent and API that writes q and sends it to qsp as the signed-in user. qsp works without agenticq; agenticq does not work without qsp."],
+      ["Do we use PyKX?", "Yes, narrowly: the edge uses PyKX to encode and decode kdb IPC messages, unlicensed, with no embedded q. qsp has no Python at all."],
+      ["Can I use qsp from Python without agenticq?", 'Yes: any kdb IPC client can, PyKX included. See <a href="#python">Python straight to qsp</a> for an example that was run against the demo.'],
+      ["Can the model see data the user can't?", "No. Every query runs through qsp as the signed-in user. The user is the login of the connection, never an argument the model supplies, so nothing in a conversation can change it."],
+      ["Where do the model keys live?", 'Only in the edge\'s environment, named in config as <code>env:VAR</code>. They never reach a file, a command line, the q process or a browser.'],
+      ["Does agenticq store our data?", "It holds no database. It keeps conversations - which include the results people saw - in its store, and the files users save to their workspaces, each with its receipt. Both are private and have a retention setting."],
+      ["What is a receipt?", 'A record qsp signs for every result: who ran it, the query asked and the query that ran, the filters applied, the partitions read, a hash of the result and of the policy. qsp verifies any receipt shown to it. See <a href="#security">Security and receipts</a>.'],
+      ["What happens when qsp refuses a query?", 'The refusal is data: a code such as <code>columns.unknown</code>, a kind (permission, shape, limit, runtime), a subject and a reason. For a shape refusal agenticq builds fixes and qsp validates each as the user; a permission refusal gets none. See <a href="#ref-codes">Refusals and rules</a>.'],
+      ["Which models does it use?", "OpenAI's models through the Responses API by default (reasoning effort low), or any OpenAI-compatible provider listed in a models file - OpenRouter, or a model you host. Different roles (the agent, the presenter, the reviewer) can use different models."],
+      ["How does Claude Code use it?", 'Either through agenticq\'s edge at <code>/mcp</code> (<a href="#d-agenticq-agents-README-md">agents/</a> has the config, a skill and a subagent), or directly through qsp\'s own MCP server, which is a q process.'],
+      ["How good is the agent?", 'On the 42-question surveillance set, with GPT-5.5 at low reasoning, it scored 41 of 42 in about 11 minutes, for $5.08, with 97.7% of the numbers in its answers traced to signed receipts. The method and every run are in <a href="#d-agenticq-docs-demo-comparison-md">the comparison</a> and <a href="#d-qsp-di-qsp-examples-agents-eval-results-md">the eval results</a>.'],
+      ["What is the relationship to kdbx-modules?", "qsp follows the kdbx-modules layout, so di/qsp can be copied into that repository unchanged, and is loaded as <code>use`di.qsp</code>. agenticq's core is a KDB-X module too, di.agenticq."],
+    ];
+    const gl = [["policy", "Who may read what: tables, columns, row filters, groups, terms, limits and gateways. A q value, kept as CSV files with tests."], ["grant", "One row of a policy: an entity, a table, the columns, and a row filter."], ["row filter", "A where clause qsp adds to every read of a table for a user, such as <code>clientId in clientsof qsp.USER</code>."], ["term", "A business measure defined once in the policy (vwap, implementation shortfall), with parameters, run as the user."], ["gateway login", "A login the policy trusts to name the user it acts for, as agenticq does."], ["execasr", "<code>(`.qsp.execasr;query;user;ctx)</code>: run a query as a user and return the result, what ran, and a receipt - or the refusal."], ["refusal", "qsp's no, as data: code, kind, subject, reason."], ["receipt", "qsp's signed record of a result."], ["brief", "What a user may read: tables, columns, filters, dates, limits and terms - what the agent reads before writing q."], ["primer", "The method and the rules of q under qsp, given to the agent as text."], ["the gate", "agenticq's check of every query before it runs: validate and estimate each step through qsp."], ["script", "Several named steps in one query: <code>r1:select ...; r2:select ...; r1 lj r2</code>."], ["check", "agenticq looking for every number in an answer in the receipts it cites: matched, derived or unsupported."], ["edge", "agenticq's Python process: sign-in, HTTP, MCP, the agent and the model gateway."], ["core", "agenticq's q process: sessions, the store, plans, scripts, fixes, checks and workspaces."], ["compiler", "qsp with the policy and a catalogue but no data, planning queries for an estate."], ["executor", "A process in an estate that runs only plans sealed by the compiler (estate/exec.q)."], ["plan key", "The HMAC key a compiler seals plans with, one per executor class."], ["catalogue", "Which process holds which table's rows, for which days: the compiler's map of an estate."], ["call", "Talking the data through in the browser chat: a realtime voice model in front of the analyst, every figure it says checked against receipts. <a href=\"#calls\">Calls</a>."], ["monitor", "A person's query rerun as them on an interval or a feed's pulse, with conditions to alert on; it runs in the core with no page open."], ["Desk tab", "Where the browser shows everything running for someone: monitors, alerts, background and scheduled analyses, saved boards."], ["sent board", "A board handed to a colleague as definitions, not data: opened, every query runs again as them, under their own policy."], ["finding", "A saved comparison - a query and how to compare its groups - kept privately with notes and evidence history, which can be watched and bound to a chart. <a href=\"#investigations\">Investigations</a>."], ["watch", "A saved finding rechecked by the edge on an interval, as its owner, with no model; unlike a monitor it flags a change of conclusion, not a crossed level."], ["bound comparison", "A finding's calculation carried on a chart: in a sent board it recalculates under the recipient's policy, and the sender's figures stay behind."], ["policy rehearsal", "<code>python -m agenticq.impact</code>: everyone's saved work run under the current and a proposed policy on staging copies, to see what a change would refuse, rewrite or flip."]];
+    return `<div class="wrap"><h1>FAQ and <span class="g">glossary</span></h1>
+    <div class="grid g2">${qa.map(([q, a]) => `<div class="card"><b>${esc(q)}</b><p class="muted" style="margin-bottom:0">${a}</p></div>`).join("")}</div>
+    <h2>Glossary</h2><div class="scroll"><table>${gl.map(([t, d]) => `<tr><td><b>${esc(t)}</b></td><td>${d}</td></tr>`).join("")}</table></div>${foot()}</div>`;
+  },
+};
+
+/* ---------------------------------------------------------------- the journey */
+const RECEIPT = {"id":"ba136326-0540-d09c-fb64-f7660542c483","time":"2026-12-02T03:20:36.277902695","user":"trader1","gateway":"gateway","session":"49403568-9830-d4f8-28d1-bc89d85979ca","turn":1,"policy":"289e126e46d82cf3c322f0acc334c026","rows":2,"columns":["venueType","nExecs","shares","notional","sharePct","notionalPct"],"resulthash":"b9037b71de36c89397eb08621afc35d3760b1c6b","kid":"k20261202020850592999511","sig":"e9bb847d921e9a5a1b1385926d4b50e529588005"};
+const ASKED = "select venueType, nExecs, shares, notional, sharePct:100f*shares%sum shares, notionalPct:100f*notional%sum notional\n  from select nExecs:count execId, shares:sum qty, notional:sum price*qty by venueType\n  from (select execId, qty, price, venueType\n    from (select execId, qty, price, venue from execs where date=2026.12.01)\n    lj select first venueType by venue from venues)";
+const RAN = "... from ((select execId, qty, price, venue from execs where date=2026.12.01,\n         «FILTER»)\n       lj (select venueType:first venueType by venue from venues))";
+const FILTER = "orderId in (exec orderId from (select orderId from orders where date=2026.12.01, clientId in `C1`C2))";
+const JOURNEY = [
+  { t: "Sign in", on: [0, 1], body: "trader1 signs in to the edge with a password from its users file (in production, the SSO proxy or an OIDC token does this). The edge sets a signed session cookie. From here on, trader1 is the login every call runs as - not something a model can change.", code: ["POST /signin  user=trader1&password=demo\n← 303 /   Set-Cookie: agq_session=... (signed, 12 hours)", "sh"] },
+  { t: "Ask", on: [0, 1], body: "The question goes over the page's websocket. The agent runs in the edge, once for every client, so the browser, the API and the eval all get the same agent - and the model keys never reach the browser.", code: ['{"op": "agent",\n "question": "How did my clients\' fills split between lit venues and the dark pool today?"}', "json"] },
+  { t: "What trader1 may read", on: [1, 2, 3], body: "The edge asks the core, which asks qsp, for trader1's brief - the tables, columns, row filters, dates and limits qsp will allow - and the primer: the method and qsp's rules for q. That and the conversation so far become the model's context.", code: ["(`.qsp.api;`brief;`trader1)      / tables, columns, filters, dates, limits, terms\n(`.qsp.api;`primer)              / the rules of q under qsp", "q"] },
+  { t: "The model writes q", on: [1], body: "One model call with the tools. The model answers with a tool call: one q-SQL query that joins today's fills to the venue reference table and splits them lit against dark.", code: [ASKED, "q"] },
+  { t: "The gate", on: [1, 2, 3], body: "Before anything runs, the agent's gate dry-runs the query in code, not by asking the model: the core has qsp validate it and estimate its size against trader1's limits. Verdict: fits. Had qsp refused it for its shape, qsp's own fix would be applied here without a model call.", code: ["dryrun → validate: allowed\n         estimate: 2 rows, verdict fits (maxrows 1000000)", "sh"] },
+  { t: "Run, as trader1", on: [2, 3], body: "The core sends qsp the query as trader1, with the session, turn and question as context for the audit log. In this demo qsp is a compiler for a kdb+tick estate: it holds the policy and the catalogue, but no data.", code: ['(`.qsp.execasr; query; `trader1;\n  `session`turn`question`model`client!(...))', "q"] },
+  { t: "The rewrite", on: [3, 4], body: "qsp parses the query, never running it as text, and rewrites it as trader1: their row filter on execs - fills whose parent orders belong to clients they cover - goes in where the table is read. Then it splits it by the catalogue: execs and orders from rdb2, venues from the reference process. Each part is sealed as a plan for the ticker's gateway, which runs nothing else.", code: null },
+  { t: "The receipt", on: [3], body: "The gateway attests each result. qsp joins them, hashes the result, and signs a receipt with its receipt key. The agent sees the result and the receipt id.", code: [JSON.stringify(RECEIPT, null, 1), "json"] },
+  { t: "Answer, checked", on: [0, 1, 2], body: "The model writes the answer from the result. The core looks for every number in it among the receipt's values: 7 of 9 traced; the rest are labels and the date. The presenter designs the report from the receipted rows. 3 model calls, 34.5 seconds.", code: ["lit   266,802 fills   78,148,800 shares   94.01%   $18,713,660,000\ndark   16,911 fills    4,976,700 shares    5.99%    $1,187,735,000\n\n7/9 numbers traced to the receipts ba136326-0540-d09c-fb64-f7660542c483", "sh"] },
+  { t: "Kept", on: [2, 3], body: "The core saves the conversation to its journal, with the turn's queries and checks; qsp has already recorded the decision and the receipt in its audit log. Any receipt can be verified later by anyone who holds it.", code: ["h(`.qsp.api;`verify;receipt)    / valid| 1   stored| 1\nh(`.qsp.api;`history;`trader1;10) / the last 10 queries run as trader1", "q"] },
+];
+let JI = 0;
+function journey() {
+  const el = $("#jr"); if (!el) return;
+  const s = JOURNEY[JI], lanes = ["Browser", "Edge", "Core", "qsp", "Data"], sub = ["people", "Python", "q", "q", "ticker"];
+  let code = s.code ? pre(s.code[0], s.code[1]) : `<div class="muted" style="font-size:13px;margin-top:12px">asked</div>${pre(ASKED.split("\n").slice(3).join("\n"))}<div class="muted" style="font-size:13px">ran, as trader1</div><pre><button class="copy">Copy</button><code>${hl(RAN).replace("«FILTER»", `<mark>${esc(FILTER)}</mark>`)}</code></pre>`;
+  el.innerHTML = `<div class="steps" role="tablist">${JOURNEY.map((x, i) => `<button role="tab" class="${i === JI ? "on" : ""}" data-j="${i}">${i + 1}. ${esc(x.t)}</button>`).join("")}</div>
+   <div class="strip">${lanes.map((l, i) => `<div class="${s.on.includes(i) ? "on" : ""}"><b>${l}</b>${sub[i]}</div>`).join("")}</div>
+   <div class="card"><h3 style="margin-top:0">${JI + 1}. ${esc(s.t)}</h3><p>${esc(s.body)}</p>${code}
+   <div class="nav2"><button class="btn" data-jd="-1" ${JI ? "" : "disabled"}>Back</button><button class="btn" data-jd="1" ${JI < JOURNEY.length - 1 ? "" : "disabled"}>Next step</button></div></div>`;
+}
+
+/* ---------------------------------------------------------------- reference */
+const foot = () => D ? `<div class="foot">Generated ${esc(D.generated)} from qsp-mod ${esc(D.repos.qsp.version)} (${esc(D.repos.qsp.commit)}${D.repos.qsp.dirty ? "+" : ""}) and agenticq-mod ${esc(D.repos.agenticq.version)} (${esc(D.repos.agenticq.commit)}${D.repos.agenticq.dirty ? "+" : ""}) by <code>docs/site/build.py</code>. The reference is read from source on every build.</div>` : "";
+const sigq = (pub, params) => `<span class="sig">${esc(pub)}${params && params.length && params[0] !== "" ? `[<span class="p">${params.map(esc).join(";")}</span>]` : params && params[0] === "" ? "[]" : ""}</span>`;
+const firstLine = s => (s || "").split("\n")[0];
+function fnHash(modId, name) { return "f-" + slug(modId) + "--" + slug(name); }
+function exportCards(mod, prefix) {
+  const groups = {};
+  for (const e of mod.exports) (groups[e.group || "other"] ||= []).push(e);
+  return Object.entries(groups).map(([g, es]) => `<h3>${esc(g)}</h3><div class="grid g2">${es.map(e => {
+    const src = e.from ? IDX.mod[e.from] : null;
+    const href = src ? fnHash(src.id, e.internal.split(".").pop()) : "";
+    return `<a class="card" href="#${href}" data-filter="${esc((e.name + " " + (e.doc || "")).toLowerCase())}">${sigq(prefix + e.name, e.params)}<div class="muted" style="font-size:13.5px;margin-top:4px">${esc(firstLine(e.doc) || (e.kind === "value" ? "a value" : ""))}</div></a>`;
+  }).join("")}</div>`).join("");
+}
+function filterBox(ph) { return `<input class="filter" placeholder="${esc(ph)}" data-filterbox>`; }
+const REF = {
+  "ref-qsp"() {
+    const m = IDX.mod["di.qsp"];
+    return `<div class="wrap"><h1>qsp library <span class="g">di.qsp</span></h1>
+    <p class="lead">Everything <code>qsp:use\`di.qsp</code> gives you, grouped as the module's own export table groups it. Each links to its definition, comment and examples. Read from <code>di/qsp/init.q</code> and the files it imports.</p>
+    ${pre("qsp:use`di.qsp\np:qsp.fromfiles \"policy\"                       / a policy kept as files\nqsp.run[p;`alice;\"select sum size by sym from trade where date=.z.D\"]\nqsp.explain[p;`alice;\"select from trade where date=.z.D\"]   / what would run\nqsp.serve p                                      / police every IPC query")}
+    ${filterBox("Filter " + m.exports.length + " functions")}${exportCards(m, "qsp.")}${foot()}</div>`;
+  },
+  "ref-agenticq"() {
+    const m = IDX.mod["di.agenticq"];
+    const subs = D.modules.filter(x => x.repo === "agenticq" && x.lang === "q" && x.module !== "di.agenticq" && x.kind === "module");
+    return `<div class="wrap"><h1>agenticq q module <span class="g">di.agenticq</span></h1>
+    <p class="lead">The core: every call the edge, q clients and gateways make, each written once in continuation-passing style and taken asynchronously from the edge or synchronously from q. Read from <code>di/agenticq/init.q</code>.</p>
+    ${filterBox("Filter " + m.exports.length + " exports")}${exportCards(m, "agq.")}
+    <h2>Its submodules</h2><div class="grid g2">${subs.map(s => `<a class="card" href="#m-${slug(s.id)}"><span class="mono">${esc(s.module)}</span> <span class="tag">${s.exports.length} exports</span><div class="muted" style="font-size:13.5px;margin-top:4px">${esc(firstLine(s.summary).replace(/^di\.agenticq\.\w+\s*-\s*/, ""))}</div></a>`).join("")}</div>${foot()}</div>`;
+  },
+  "ref-api"() {
+    const doc = a => { const m = IDX.mod[a.module], d = m && m.defs.find(x => x.name === a.fn); return d ? (d.doc || d.bodydoc) : ""; };
+    const who = a => a.gatewayonly ? '<span class="tag t-warn">gateway only</span>' : a.names_user ? '<span class="tag t-qsp">about a user</span>' : '<span class="tag">any login</span>';
+    const ex = a => { const args = a.nargs === 0 ? "" : a.nargs === 1 ? (["verify"].includes(a.name) ? ";receipt" : a.name === "receipt" ? ';"G"$"<id>"' : a.name === "history" ? ";10" : ';"select ..."') : ";a;b"; return "h(`.qsp.api;`" + a.name + (a.names_user ? ";`trader1" : "") + args + ")"; };
+    return `<div class="wrap"><h1>qsp over <span class="g">IPC</span></h1>
+    <p class="lead">What a gateway or a user's own login sends a served qsp. A gateway names the user it acts for; a user's own login makes the calls about itself with no user. Any call takes a format last: <code>\`q</code> (the default) or <code>\`json</code>.</p>
+    <h2>Run a query</h2>
+    ${pre("(`.qsp.execasr;query;user)        / result, rewritten, receipt - or the refusal as data\n(`.qsp.execasr;query;user;ctx)    / ctx: session, turn, question, model, client (kept in the audit log)\n(`.qsp.async;id;msg)              / any of these, answered later by (`.qsp.reply;id;answer)")}
+    <h2>The api: <code>(\`.qsp.api;name;...)</code></h2>
+    ${filterBox("Filter " + D.api.length + " calls")}
+    <div class="scroll"><table><tr><th>call</th><th>who</th><th>what it answers</th><th>example</th></tr>
+    ${D.api.map(a => `<tr data-filter="${esc(a.name)}"><td><code>${esc(a.name)}</code></td><td>${who(a)}</td><td style="min-width:260px">${esc(a.note || firstLine(doc(a)))}</td><td><code>${esc(ex(a))}</code></td></tr>`).join("")}</table></div>
+    <p class="muted">"about a user": a gateway names the user; a user's own login leaves it out. ${(D.examples["api.execasr"] || []).length ? "" : ""}</p>${foot()}</div>`;
+  },
+  "ref-codes"() {
+    const kinds = { permission: "access was withheld - nothing should suggest a way round it", shape: "the query could run in another form that reads exactly the same", limit: "a bound on the work or the result", runtime: "q could not evaluate a query qsp had permitted" };
+    const rules = Object.fromEntries(D.rules.map(r => [r.id, r]));
+    return `<div class="wrap"><h1>Refusals and <span class="g">rules</span></h1>
+    <p class="lead">Every refusal is data: a code <code>family.reason</code>, a kind, a subject and the reason in words. Programs act on the code and kind, which do not change when the wording does. Read from <code>di/qsp/core/codes.q</code> and qsp's rule table.</p>
+    <div class="grid g4">${Object.entries(kinds).map(([k, d]) => `<div class="card"><span class="kind">${k}</span><div class="fig" style="font-size:24px;margin-top:6px">${D.codes.filter(c => c.kind === k).length}</div><div>${esc(d)}</div></div>`).join("")}</div>
+    <h2>Codes</h2>${filterBox("Filter " + D.codes.length + " codes")}
+    <div class="scroll"><table><tr><th>code</th><th>kind</th><th>the message it matches</th><th>rule</th></tr>
+    ${D.codes.map(c => `<tr id="c-${slug(c.code)}" data-filter="${esc(c.code + " " + c.kind + " " + c.patterns.join(" "))}"><td><code>${esc(c.code)}</code></td><td><span class="kind">${esc(c.kind)}</span></td><td>${c.patterns.map(p => `<div class="mono" style="font-size:12.5px">${esc(p.trim())}</div>`).join("") || '<span class="muted">-</span>'}</td><td>${c.rule ? `<a href="#rule-${slug(c.rule)}">${esc(c.rule)}</a>` : ""}</td></tr>`).join("")}</table></div>
+    <h2>Rules, with examples</h2><p>What an agent is told before it writes q - from <code>(\`.qsp.api;\`rules)</code>.</p>
+    ${D.rules.map(r => `<div class="card" id="rule-${slug(r.id)}" style="margin-bottom:12px"><span class="kind">${esc(r.id)}</span><b>${esc(r.rule)}</b><p class="muted">${esc(r.detail)}</p>
+      ${r.good?.length ? `<div class="t-ok" style="font-size:13px">accepted</div>${pre(r.good.join("\n"))}` : ""}${r.bad?.length ? `<div class="t-bad" style="font-size:13px">refused</div>${pre(r.bad.join("\n"))}` : ""}</div>`).join("")}${foot()}</div>`;
+  },
+  "ref-tools"() {
+    const sample = { query: "select n:count price by sym from trade where date=2026.12.01", question: "How did my clients' fills split between lit venues and the dark pool today?", answer: "AAPL printed 38,801 trades today.", term: "vwap", args: { date: "2026.12.01", syms: "AAPL" }, save: "", receipt: "<receipt id>", receipts: ["<receipt id>"], name: "fills_today", formats: ["csv"], folder: "", path: "fills_today.qdat", n: 20, q: "slippage", names: ["vwap"], tables: ["trade"], limit: 6, all: false, needs: { tables: { execs: ["venue", "qty"] }, dates: ["2026.12.01"] } };
+    const ex = t => { const o = {}; for (const k of Object.keys(t.inputSchema.properties || {})) if ((t.inputSchema.required || []).includes(k) || ["receipts", "args"].includes(k)) o[k] = sample[k] ?? ""; return o; };
+    return `<div class="wrap"><h1>Agent <span class="g">tools</span></h1>
+    <p class="lead">One definition of each tool, in agenticq's q (<code>di/agenticq/ipc/init.q</code>), given to the agent, to MCP clients at <code>/mcp</code> and to programs at <code>/api/{call}</code>. Every call runs as the signed-in user. Programs open a session first and pass it with each call.</p>
+    ${pre(`U=trader1; URL=http://localhost:8082
+call() { curl -s -u "$U:demo" -H 'Content-Type: application/json' -d "$2" "$URL/api/$1"; }
+S=$(call open '{"client":"docs"}' | jq -r .data)                     # a session
+call query "{\\"session\\":\\"$S\\",\\"query\\":\\"select n:count price by sym from trade where date=2026.12.01\\"}"`, "sh")}
+    ${filterBox("Filter " + D.tools.length + " tools")}
+    ${D.tools.map(t => { const p = t.inputSchema.properties || {}, req = t.inputSchema.required || [];
+      return `<div class="card" id="t-${slug(t.name)}" style="margin-bottom:12px" data-filter="${esc((t.name + " " + t.description).toLowerCase())}"><div class="sig">${esc(t.name)}</div><p>${esc(t.description)}</p>
+      ${Object.keys(p).length ? `<div class="scroll"><table><tr><th>argument</th><th>type</th><th>description</th></tr>${Object.entries(p).map(([k, v]) => `<tr><td><code>${esc(k)}</code>${req.includes(k) ? ' <span class="tag t-warn">required</span>' : ""}</td><td>${esc(v.type || "")}</td><td>${esc(v.description || "")}</td></tr>`).join("")}</table></div>` : '<p class="muted">No arguments.</p>'}
+      <details><summary>Example: JSON arguments, and the HTTP call</summary>${pre(JSON.stringify(ex(t), null, 1), "json")}${pre(`call ${t.name} '${JSON.stringify({ session: "$S", ...ex(t) })}'`, "sh")}</details></div>`; }).join("")}${foot()}</div>`;
+  },
+  "ref-http"() {
+    return `<div class="wrap"><h1>Edge HTTP <span class="g">routes</span></h1>
+    <p class="lead">Every route the edge serves, read from <code>src/agenticq/edge/app.py</code>. All but the open ones need a signed-in user: a session cookie, basic auth against the users file, an SSO proxy's header, or an OIDC bearer token.</p>
+    <div class="scroll"><table><tr><th>route</th><th>methods</th><th>sign-in</th><th>what it does</th></tr>
+    ${D.routes.filter(r => r.kind !== "static").map(r => `<tr><td><code>${esc(r.path)}</code></td><td>${r.kind === "websocket" ? '<span class="kind">websocket</span>' : r.methods.map(m => `<span class="kind">${esc(m)}</span>`).join("")}</td><td>${r.open ? '<span class="tag">open</span>' : '<span class="tag t-agq">signed in</span>'}</td><td>${esc(r.doc)}</td></tr>`).join("")}</table></div>
+    <h2>Ask the agent</h2>${pre(`curl -s -u trader1:demo http://localhost:8082/api/agent \\
+  -H 'Content-Type: application/json' -H 'Accept: text/event-stream' \\
+  -d '{"question": "Which algo had the worst slippage yesterday?"}'
+# event: stage | tool_call | tool_result | text | usage | done`, "sh")}${foot()}</div>`;
+  },
+  "ref-cli"() {
+    return `<div class="wrap"><h1>Command <span class="g">line</span></h1><p class="lead">One command and one config file for both of agenticq's processes. Read from <code>src/agenticq/cli.py</code>.</p>
+    <div class="scroll"><table><tr><th>command</th><th>usage</th><th>does</th></tr>${D.cli.commands.map(c => `<tr><td><code>agenticq ${esc(c.name)}</code></td><td><code>${esc(c.usage)}</code></td><td>${esc(c.doc)}</td></tr>`).join("")}</table></div>
+    <h2><code>agenticq edge</code> flags</h2><p class="muted">After the config file, any of these overrides it.</p>
+    <div class="scroll"><table><tr><th>flag</th><th>default</th><th>does</th></tr>${D.cli.edgeflags.map(f => `<tr><td><code>${esc(f.flag)}</code></td><td><code>${esc(f.default)}</code></td><td>${esc(f.help)}</td></tr>`).join("")}</table></div>${foot()}</div>`;
+  },
+  "ref-config"() {
+    return `<div class="wrap"><h1><span class="g">agenticq.toml</span></h1><p class="lead">Every setting, from <code>agenticq.example.toml</code>. A secret is never written in the file: <code>"env:VAR"</code> names the environment variable that holds it. A relative path is taken from the file's directory.</p>
+    ${D.config.map(s => `<h2 id="cfg-${slug(s.section)}">[${esc(s.section)}]</h2><p class="muted" style="white-space:pre-wrap">${esc(s.doc)}</p><div class="scroll"><table><tr><th>key</th><th>default</th><th>meaning</th></tr>${s.keys.map(k => `<tr><td><code>${esc(k.key)}</code>${k.optional ? ' <span class="tag">optional</span>' : ""}</td><td><code>${esc(k.default)}</code></td><td>${esc(k.doc)}</td></tr>`).join("")}</table></div>`).join("")}${foot()}</div>`;
+  },
+  source() {
+    const by = r => D.modules.filter(m => m.repo === r);
+    const row = m => `<a class="card" href="#m-${slug(m.id)}" data-filter="${esc((m.module + " " + m.path + " " + m.summary).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><span class="mono" style="font-size:13.5px">${esc(m.path)}</span><span><span class="tag ${m.lang === "q" ? "t-q" : "t-py"}">${m.lang}</span><span class="tag">${m.defs.length} defs</span><span class="tag">${fmt(m.lines)} lines</span></span></div><div class="muted" style="font-size:13.5px;margin-top:4px">${esc(firstLine(m.summary))}</div></a>`;
+    return `<div class="wrap"><h1>Source <span class="g">browser</span></h1><p class="lead">Every q file and Python module of both repositories, with every top-level definition - exported or not - its parameters, the comment above it and its source.</p>
+    ${filterBox("Filter files")}<h2>qsp-mod</h2><div class="grid g2">${by("qsp").map(row).join("")}</div><h2>agenticq-mod</h2><div class="grid g2">${by("agenticq").map(row).join("")}</div>${foot()}</div>`;
+  },
+  docs() {
+    const by = r => D.docs.filter(d => d.repo === r);
+    const row = d => `<a class="card" href="#d-${slug(d.id)}" data-filter="${esc((d.title + " " + d.path + " " + d.headings.join(" ")).toLowerCase())}"><b>${esc(d.title)}</b><div class="mono muted" style="font-size:12.5px">${esc(d.path)} · ${fmt(d.lines)} lines</div><div class="muted" style="font-size:13px;margin-top:4px">${esc(d.headings.slice(0, 6).join(" · "))}</div></a>`;
+    return `<div class="wrap"><h1>All <span class="g">documentation</span></h1><p class="lead">The markdown of both repositories, rendered, with links between them working. Searchable from the top bar.</p>
+    ${filterBox("Filter documents")}<h2>qsp-mod</h2><div class="grid g2">${by("qsp").map(row).join("")}</div><h2>agenticq-mod</h2><div class="grid g2">${by("agenticq").map(row).join("")}</div>${foot()}</div>`;
+  },
+};
+
+function modulePage(m) {
+  const secs = {};
+  for (const d of m.defs) (secs[d.section || ""] ||= []).push(d);
+  const isq = m.lang === "q";
+  const defHTML = d => {
+    const pub = d.exportedas?.length ? d.exportedas.map(x => `<span class="tag t-ok">exported as ${esc(x.replace(/^di\.qsp\./, "qsp.").replace(/^di\.agenticq\./, "agq."))}</span>`).join("") : d.exported ? '<span class="tag t-ok">exported</span>' : "";
+    const sig = isq ? sigq(d.name, d.kind === "function" ? (d.params.length ? d.params : [""]) : null) : `<span class="sig">${d.kind === "class" ? "class " : ""}${esc(d.name)}${d.kind === "class" ? (d.params ? `(${esc(d.params)})` : "") : `(<span class="p">${esc(d.params)}</span>)`}${d.returns ? " -> " + esc(d.returns) : ""}</span>`;
+    const doc = [d.doc, d.bodydoc].filter(Boolean).join("\n");
+    return `<div class="def" id="${fnHash(m.id, d.name)}" data-filter="${esc((d.name + " " + doc).toLowerCase())}"><div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">${sig}<span>${pub}<span class="loc">${esc(m.path)}:${d.line ?? ""}</span></span></div>${doc ? `<div class="doc">${esc(doc)}</div>` : ""}
+     ${d.methods?.length ? `<div style="margin-top:8px">${d.methods.map(x => `<div style="margin:6px 0 0 14px"><span class="sig" style="font-size:13.5px">${x.async ? "async " : ""}${esc(x.name)}(<span class="p">${esc(x.params)}</span>)</span> <span class="loc">:${x.line}</span>${x.doc ? `<div class="doc">${esc(x.doc)}</div>` : ""}</div>`).join("")}</div>` : ""}
+     ${d.src ? `<details><summary>Source</summary>${pre(d.src, isq ? "q" : "python")}</details>` : ""}</div>`;
+  };
+  return `<div class="wrap"><div class="muted mono" style="font-size:13px"><a href="#source">Source</a> / ${esc(m.repo)}-mod / ${esc(m.path)}</div><h1 style="font-size:32px" class="mono">${esc(m.module)}</h1>
+   <div><span class="tag ${isq ? "t-q" : "t-py"}">${m.lang}</span><span class="tag">${m.defs.length} definitions</span><span class="tag">${fmt(m.lines)} lines</span>${m.exports?.length ? `<span class="tag t-ok">${m.exports.length} exported</span>` : ""}</div>
+   ${m.summary ? pre(m.summary, isq ? "" : "text").replace("<pre>", '<pre style="white-space:pre-wrap">') : ""}
+   ${filterBox("Filter " + m.defs.length + " definitions")}
+   ${Object.entries(secs).map(([s, ds]) => `${s ? `<h3>${esc(s)}</h3>` : ""}<div class="card" style="padding:0">${ds.map(defHTML).join("")}</div>`).join("")}${foot()}</div>`;
+}
+function fnPage(m, name) {
+  const d = m.defs.find(x => x.name === name); if (!d) return modulePage(m);
+  const isq = m.lang === "q", doc = [d.doc, d.bodydoc].filter(Boolean).join("\n");
+  const pubs = d.exportedas || (d.exported ? [m.module + "." + d.name] : []);
+  const exs = pubs.flatMap(p => D.examples[p] || []).slice(0, 3);
+  const pubname = pubs[0] ? pubs[0].replace(/^di\.qsp\./, "qsp.").replace(/^di\.agenticq\./, "agq.") : d.name;
+  const call = isq && d.kind === "function" ? `${pubs[0]?.startsWith("di.qsp.") ? "qsp:use`di.qsp\n" : pubs[0]?.startsWith("di.agenticq.") ? "agq:use`di.agenticq\n" : `m:use\`${m.module}\n`}${pubs[0] ? pubname : "m." + d.name}[${d.params.join(";")}]` : "";
+  return `<div class="wrap"><div class="muted mono" style="font-size:13px"><a href="#source">Source</a> / <a href="#m-${slug(m.id)}">${esc(m.path)}</a></div>
+   <h1 style="font-size:30px" class="mono">${esc(pubname)}</h1>
+   <div>${pubs.map(p => `<span class="tag t-ok">exported as ${esc(p)}</span>`).join("") || '<span class="tag">internal</span>'}<span class="tag ${isq ? "t-q" : "t-py"}">${m.lang}</span><span class="tag">${esc(d.kind)}</span><span class="tag mono">${esc(m.path)}:${d.line}</span>${d.section ? `<span class="tag">${esc(d.section)}</span>` : ""}</div>
+   <div class="card" style="margin-top:14px">${isq ? sigq(d.name, d.kind === "function" ? (d.params.length ? d.params : [""]) : null) : `<span class="sig">${esc(d.name)}(<span class="p">${esc(d.params)}</span>)</span>`}
+   ${doc ? `<p style="white-space:pre-wrap;margin-bottom:0">${esc(doc)}</p>` : '<p class="muted" style="margin-bottom:0">No comment in the source.</p>'}</div>
+   ${isq && d.params.length && d.params[0] ? paramsHTML(d.params, doc) : ""}
+   ${call ? `<h2>Call it</h2>${pre(call)}` : ""}
+   ${exs.length ? `<h2>From the docs</h2>${exs.map(e => `<div class="muted" style="font-size:13px">from <a href="#d-${slug(e.doc)}">${esc(e.doc.split(":")[1])}</a></div>${pre(e.code)}`).join("")}` : ""}
+   <h2>Source</h2>${pre(d.src || "", isq ? "q" : "python")}${foot()}</div>`;
+}
+function paramsHTML(ps, doc) {
+  const sentences = doc.split(/(?<=[.;:])\s+|\n/).filter(x => !/^\s*[\w.]+\[[^\]]*\]\s*->/.test(x));
+  const hits = ps.map(p => sentences.find(x => new RegExp(`(^|[^\\w.])${p.replace(/[^\w]/g, "")}([^\\w]|$)`).test(x)) || "");
+  if (new Set(hits.filter(Boolean)).size < 2) return `<h2>Parameters</h2><p>${ps.map(p => `<code>${esc(p)}</code>`).join(" ")}</p>`;
+  return `<h2>Parameters</h2><div class="scroll"><table><tr><th>name</th><th>what the comment says of it</th></tr>${ps.map((p, i) => `<tr><td><code>${esc(p)}</code></td><td>${esc(hits[i])}</td></tr>`).join("")}</table></div>`;
+}
+function docPage(d) {
+  let html = DOMPurify.sanitize(marked.parse(d.md, { gfm: true }));
+  const holder = document.createElement("div"); holder.innerHTML = html;
+  const base = d.path.split("/").slice(0, -1);
+  const resolve = href => { const parts = base.slice(); for (const seg of href.split("/")) { if (seg === "..") parts.pop(); else if (seg && seg !== ".") parts.push(seg); } return parts.join("/"); };
+  const toc = [];
+  holder.querySelectorAll("h2,h3").forEach((h, i) => { h.id = "h-" + i; toc.push([h.tagName, h.textContent, h.id]); });
+  holder.querySelectorAll("a[href]").forEach(a => {
+    const href = a.getAttribute("href");
+    if (/^(https?:|mailto:)/.test(href)) { a.target = "_blank"; a.rel = "noopener"; return; }
+    if (href.startsWith("#")) { const want = href.slice(1).toLowerCase(); const h = [...holder.querySelectorAll("h2,h3")].find(x => slug(x.textContent).toLowerCase() === slug(want).toLowerCase()); a.dataset.jump = h ? h.id : ""; a.setAttribute("href", "#d-" + slug(d.id)); return; }
+    const [p] = href.split("#"), path = resolve(p);
+    const t = D.docs.find(x => x.path === path && x.repo === d.repo) || D.docs.find(x => x.path === path) || D.docs.find(x => path.endsWith(x.path) || x.path.endsWith(path.replace(/^(\.\.\/)+/, "")));
+    if (t) a.setAttribute("href", "#d-" + slug(t.id)); else { a.removeAttribute("href"); a.title = path; }
+  });
+  holder.querySelectorAll("img").forEach(im => { const p = resolve(im.getAttribute("src") || ""), f = D.images.find(x => x.endsWith("/" + p)); if (f) im.src = f; else im.remove(); });
+  holder.querySelectorAll("pre code").forEach(c => { const lang = (c.className.match(/language-(\w+)/) || [])[1] || ""; c.innerHTML = hl(c.textContent, lang); c.parentElement.insertAdjacentHTML("afterbegin", '<button class="copy">Copy</button>'); });
+  holder.querySelectorAll("table").forEach(t => { const w = document.createElement("div"); w.className = "scroll"; t.replaceWith(w); w.appendChild(t); });
+  return `<div class="docgrid"><div class="md"><div class="muted mono" style="font-size:13px"><a href="#docs">Documentation</a> / ${esc(d.repo)}-mod / ${esc(d.path)}</div>${holder.innerHTML}${foot()}</div>
+   <aside class="toc">${toc.map(([t, x, id]) => `<a data-jump="${id}" href="#d-${slug(d.id)}" style="padding-left:${t === "H3" ? 12 : 0}px">${esc(x)}</a>`).join("")}</aside></div>`;
+}
+
+/* ---------------------------------------------------------------- search */
+let SI = [];
+function buildIndex() {
+  const add = (k, t, s, h, extra = "") => SI.push({ k, t, s, h, x: (t + " " + s + " " + extra).toLowerCase() });
+  for (const [k, v] of Object.entries(PAGES)) add("page", { overview: "The system at a glance", parts: "Two parts: qsp and agenticq", journey: "A question's journey", calls: "Calls, monitors and the desk", investigations: "Investigations: challenge, replay, watch, hand off", python: "Where Python fits", security: "Security and receipts", deploy: "Shapes, demos and ports", faq: "FAQ and glossary" }[k], "guide", k);
+  for (const m of D.modules) {
+    add("file", m.path, firstLine(m.summary), "m-" + slug(m.id), m.module);
+    for (const d of m.defs) {
+      const pub = (d.exportedas || [])[0];
+      add(m.lang === "q" ? (pub || d.exported ? "q fn" : "q") : "py", pub ? pub.replace(/^di\.qsp\./, "qsp.").replace(/^di\.agenticq\./, "agq.") : d.name, `${m.path} · ${firstLine(d.doc || d.bodydoc)}`, fnHash(m.id, d.name), d.name + " " + (pub ? 1 : 0));
+    }
+  }
+  for (const a of D.api) add("api", "`.qsp.api;`" + a.name, a.gatewayonly ? "gateway only" : "qsp over IPC", "ref-api", a.name);
+  for (const t of D.tools) add("tool", t.name, t.description, "ref-tools", "tool");
+  for (const c of D.codes) add("code", c.code, c.kind + " · " + c.patterns.join(" "), "ref-codes");
+  for (const s of D.config) for (const k of s.keys) add("config", `[${s.section}] ${k.key}`, k.doc, "ref-config");
+  for (const r of D.routes) add("route", r.path, r.doc, "ref-http");
+  for (const d of D.docs) { add("doc", d.title, d.path, "d-" + slug(d.id), d.headings.join(" ")); }
+}
+function search(q) {
+  q = q.trim().toLowerCase(); if (!q) return [];
+  const words = q.split(/\s+/);
+  return SI.map(e => { if (!words.every(w => e.x.includes(w))) return null; let sc = 0; const t = e.t.toLowerCase(); if (t === q || t.endsWith("." + q)) sc += 100; if (t.startsWith(q) || t.includes("." + q)) sc += 40; if (t.includes(q)) sc += 20; if (e.k === "q fn" || e.k === "tool" || e.k === "api" || e.k === "page") sc += 15; if (e.k === "q") sc -= 5; return [sc - t.length / 50, e]; }).filter(Boolean).sort((a, b) => b[0] - a[0]).slice(0, 40).map(x => x[1]);
+}
+let RS = [], RI = 0;
+function showResults() {
+  const box = $("#results"), q = $("#q").value; RS = search(q); RI = 0;
+  if (!q.trim()) { box.hidden = true; return; }
+  box.innerHTML = RS.length ? RS.map((e, i) => `<a href="#${e.h}" class="${i === 0 ? "on" : ""}"><span class="kind">${esc(e.k)}</span>${esc(e.t)}<small>${esc(e.s)}</small></a>`).join("") : '<div class="muted" style="padding:10px">Nothing matches.</div>';
+  box.hidden = false;
+}
+
+/* ---------------------------------------------------------------- routing */
+function route() {
+  const h = decodeURIComponent(location.hash.slice(1)) || "overview";
+  let html = "", after = null;
+  if (!D) return;
+  if (PAGES[h]) { html = PAGES[h](); if (h === "overview") after = () => showNode("agent"); if (h === "journey") after = journey; }
+  else if (REF[h]) html = REF[h]();
+  else if (h.startsWith("m-")) { const m = IDX.mod[h.slice(2)]; html = m ? modulePage(m) : ""; }
+  else if (h.startsWith("f-")) { const [mid, fn] = h.slice(2).split("--"); const m = IDX.mod[mid]; const d = m && m.defs.find(x => slug(x.name) === fn); html = d ? fnPage(m, d.name) : m ? modulePage(m) : ""; }
+  else if (h.startsWith("d-")) { const d = IDX.doc[h.slice(2)]; html = d ? docPage(d) : ""; }
+  else if (h.startsWith("rule-") || h.startsWith("c-")) { html = REF["ref-codes"](); after = () => document.getElementById(h)?.scrollIntoView({ block: "center" }); }
+  if (!html) { html = PAGES.overview(); after = () => showNode("agent"); }
+  $("#view").innerHTML = html;
+  document.querySelectorAll("nav.side a").forEach(a => a.classList.toggle("on", a.getAttribute("href") === "#" + h || (h.startsWith("d-") && a.getAttribute("href") === "#docs") || ((h.startsWith("m-") || h.startsWith("f-")) && a.getAttribute("href") === "#source")));
+  $("#side").setAttribute("data-closed", "");
+  window.scrollTo(0, 0);
+  if (after) after();
+}
+
+/* ---------------------------------------------------------------- events */
+document.addEventListener("click", e => {
+  const n = e.target.closest(".node"); if (n) { showNode(n.dataset.node); return; }
+  const j = e.target.closest("[data-j]"); if (j) { JI = +j.dataset.j; journey(); return; }
+  const jd = e.target.closest("[data-jd]"); if (jd) { JI = Math.max(0, Math.min(JOURNEY.length - 1, JI + +jd.dataset.jd)); journey(); return; }
+  const cp = e.target.closest(".copy"); if (cp) { const t = cp.parentElement.querySelector("code").textContent; try { navigator.clipboard.writeText(t).then(() => { cp.textContent = "Copied"; setTimeout(() => cp.textContent = "Copy", 1200); }, () => { cp.textContent = "Select and copy"; }); } catch { cp.textContent = "Select and copy"; } return; }
+  const jp = e.target.closest("[data-jump]"); if (jp) { e.preventDefault(); const t = jp.dataset.jump && document.getElementById(jp.dataset.jump); if (t) t.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+  if (!e.target.closest(".search")) $("#results").hidden = true;
+});
+document.addEventListener("input", e => {
+  if (e.target.id === "q") { showResults(); return; }
+  if (e.target.matches("[data-filterbox]")) { const v = e.target.value.trim().toLowerCase(); document.querySelectorAll("[data-filter]").forEach(el => el.hidden = !!v && !el.dataset.filter.includes(v)); document.querySelectorAll("#view h3").forEach(h => { const g = h.nextElementSibling; if (g && g.classList.contains("grid")) h.hidden = g.querySelectorAll("[data-filter]:not([hidden])").length === 0; }); }
+});
+$("#q").addEventListener("keydown", e => {
+  const links = [...$("#results").querySelectorAll("a")];
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); RI = (RI + (e.key === "ArrowDown" ? 1 : -1) + links.length) % Math.max(1, links.length); links.forEach((a, i) => a.classList.toggle("on", i === RI)); links[RI]?.scrollIntoView({ block: "nearest" }); }
+  else if (e.key === "Enter" && links[RI]) { location.hash = links[RI].getAttribute("href"); $("#results").hidden = true; e.target.blur(); }
+  else if (e.key === "Escape") { $("#results").hidden = true; e.target.blur(); }
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "/" && document.activeElement.tagName !== "INPUT") { e.preventDefault(); $("#q").focus(); }
+  if (location.hash === "#journey" && document.activeElement.tagName !== "INPUT") { if (e.key === "ArrowRight") { JI = Math.min(JOURNEY.length - 1, JI + 1); journey(); } if (e.key === "ArrowLeft") { JI = Math.max(0, JI - 1); journey(); } }
+});
+$("#menu").addEventListener("click", () => { const s = $("#side"); s.hasAttribute("data-closed") ? s.removeAttribute("data-closed") : s.setAttribute("data-closed", ""); });
+window.addEventListener("hashchange", route);
+
+fetch("data.json").then(r => r.json()).then(d => {
+  D = d;
+  for (const m of D.modules) { IDX.mod[m.module] = IDX.mod[m.module] || m; IDX.mod[slug(m.id)] = m; }
+  for (const x of D.docs) IDX.doc[slug(x.id)] = x;
+  const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  set("n-qsp", IDX.mod["di.qsp"].exports.length); set("n-api", D.api.length); set("n-codes", D.codes.length); set("n-tools", D.tools.length);
+  set("n-agq", IDX.mod["di.agenticq"].exports.length); set("n-http", D.routes.filter(r => r.kind !== "static").length); set("n-cli", D.cli.commands.length);
+  set("n-cfg", D.config.reduce((a, s) => a + s.keys.length, 0)); set("n-src", D.modules.length); set("n-docs", D.docs.length);
+  buildIndex(); route();
+}).catch(err => { $("#view").innerHTML = `<div class="wrap"><h1>The reference didn't load</h1><p class="muted">data.json could not be read (${esc(err.message)}). Build the site with <code>python3 docs/site/build.py</code> and serve <code>docs/site/dist</code>.</p></div>`; });
+}
+</script>

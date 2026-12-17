@@ -1,0 +1,25 @@
+# agenticq - its q process and its edge, from one config file, restarted if either stops.
+#   sudo cp deploy/systemd/agenticq.service /etc/systemd/system/ && sudo systemctl enable --now agenticq
+# Edit the paths, the user, and the secrets file (QSP_PASS, EDGE_PASS, the model keys: one VAR=value a line,
+# readable by root and the service user only). The qsp server it points at runs as its own service.
+[Unit]
+Description=agenticq: governed AI analytics on kdb+, through qsp
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=agenticq
+WorkingDirectory=/opt/agenticq
+EnvironmentFile=/etc/agenticq/secrets.env
+Environment=AGENTICQ_CONFIG=/etc/agenticq/agenticq.toml
+ExecStart=/opt/agenticq/.venv/bin/agenticq up
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/var/lib/agenticq
+
+[Install]
+WantedBy=multi-user.target

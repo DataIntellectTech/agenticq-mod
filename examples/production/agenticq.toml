@@ -1,0 +1,40 @@
+# agenticq for a team: behind a TLS proxy that signs people in, pointed at qsp on the data host.
+# Secrets are in /etc/agenticq/secrets.env (QSP_PASS, EDGE_PASS, AGENTICQ_SESSION_KEY, model keys)
+
+[qsp]
+address = "qsp.internal:5100"
+login = "agenticq"
+password = "env:QSP_PASS"
+
+[core]
+port = 8090
+users = "/etc/agenticq/users.txt"      # the people, as the policy names them; the edge's login; admins
+store = "/var/lib/agenticq/store"
+retention_days = 90
+workspace = "/var/lib/agenticq/workspaces"
+autofix = true
+admins = ["ops"]
+
+[edge]
+port = 8080
+password = "env:EDGE_PASS"
+public = true                          # behind the proxy: it answers the proxy's host
+hosts = ["agenticq.example.com"]
+base_url = "https://agenticq.example.com"
+
+[auth]
+header = "X-Forwarded-User"            # set by the proxy once your SSO has signed the person in
+proxies = ["127.0.0.1"]                # ...and only the proxy may set it
+# oidc_issuer = "https://login.example.com/realms/data"   # or: bearer tokens, for MCP clients and programs
+# oidc_audience = "agenticq"
+
+[agent]
+# guidance = "/etc/agenticq/guidance.md"   # what the agent should know of your data
+max_steps = 16
+
+[models]
+#file = "/etc/agenticq/models.json"     # {"name": {"url": ".../chat/completions", "key": "env:VAR"}}
+file = "~/.qsp/models-openrouter.json"
+timeout = 120
+rpm = 120
+tokens_per_day = 2000000

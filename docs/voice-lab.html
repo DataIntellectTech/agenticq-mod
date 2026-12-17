@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>agenticq voice lab · The surveillance desk</title>
+<style>
+:root{--bg:#f5f6f2;--card:#fff;--ink:#16242f;--ink2:#4d5f6b;--line:#dde3e0;--teal:#0b6b63;--teal2:#e3f2ee;--amber:#a86a00;--amber2:#fff4dd;--red:#b03a2e;--blue2:#eaf1f8}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;border-radius:8px;padding:6px 12px}
+button:hover{border-color:#9db3ad}
+:focus-visible{outline:3px solid #7fc4b7;outline-offset:2px}
+a{color:var(--teal)}
+code,pre{font:13.5px/1.5 ui-monospace,"Cascadia Code",Menlo,monospace}
+h1,h2,h3,p{margin:0}
+header{position:sticky;top:0;z-index:5;background:#12303a;color:#eef7f4}
+header .in{max-width:1180px;margin:auto;padding:10px 20px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+header b{font-size:17px;letter-spacing:-.01em}
+header .sub{color:#a9c6c0;font-size:14px}
+header .grow{flex:1}
+header button{background:transparent;color:#eef7f4;border-color:#3d5b63}
+header button:hover{background:#1c414c}
+.meter{display:flex;align-items:center;gap:8px;font-size:14px;color:#cfe3de}
+.meter i{display:block;width:120px;height:6px;border-radius:3px;background:#2d4d56;overflow:hidden}
+.meter i u{display:block;height:100%;background:#6fd3bf;text-decoration:none}
+.wrap{max-width:1180px;margin:auto;padding:24px 20px 60px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:32px}
+nav ol{list-style:none;margin:0;padding:0;display:grid;gap:4px;position:sticky;top:76px}
+nav button{width:100%;text-align:left;border:0;background:none;padding:9px 10px;border-radius:8px;display:grid;grid-template-columns:22px 1fr auto;gap:2px 6px;align-items:baseline}
+nav button:hover{background:#e9eeeb}
+nav button[aria-current]{background:var(--teal2);color:#073f3a;font-weight:600}
+nav small{color:var(--ink2);font-variant-numeric:tabular-nums}
+nav .who{grid-column:2/4;font-size:12.5px;color:var(--ink2);font-weight:400}
+nav .foot{margin-top:14px;font-size:13.5px;color:var(--ink2);padding:0 10px}
+.intro h1{font-size:30px;letter-spacing:-.02em;line-height:1.2}
+.intro .as{margin:6px 0 10px;color:var(--ink2);font-size:14.5px}
+.intro .as b{color:var(--ink)}
+.intro p.story{max-width:68ch;font-size:17px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-top:20px;overflow:hidden}
+.card[data-r=Passed]{border-left:5px solid var(--teal)}
+.card[data-r=Failed]{border-left:5px solid var(--red)}
+.card[data-r=Blocked]{border-left:5px solid var(--amber)}
+.card>.top{display:flex;align-items:baseline;gap:10px;padding:16px 20px 4px}
+.card>.top .n{color:var(--ink2);font-variant-numeric:tabular-nums;font-size:14px}
+.card>.top h2{font-size:19px;letter-spacing:-.01em}
+.card>.top .who{margin-left:auto;font-size:13px;background:var(--blue2);color:#244a6b;border-radius:20px;padding:2px 10px;white-space:nowrap}
+.steps{list-style:none;margin:0;padding:6px 20px 4px}
+.steps li{display:grid;grid-template-columns:58px minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-top:1px solid #eef1ef}
+.steps li:first-child{border-top:0}
+.tag{font-size:11.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--teal);padding-top:4px}
+.tag.do{color:#5b4b8a}.tag.run{color:#6a5200}
+.line{font-size:18px;line-height:1.45}
+.line.say::before{content:"\201C"}.line.say::after{content:"\201D"}
+.line.do,.line.run{font-size:16px}
+.exp{grid-column:2/4;font-size:15px;color:#24414a;background:#f3f8f6;border-radius:8px;padding:7px 11px}
+.exp b{color:var(--teal);font-size:12px;letter-spacing:.05em;text-transform:uppercase;margin-right:6px}
+.copy{font-size:13px;padding:3px 10px;align-self:start}
+.watch{margin:2px 20px 10px;padding:8px 12px;border-radius:8px;background:var(--amber2);color:#5c3d00;font-size:14.5px}
+.more{padding:0 20px 8px;display:flex;flex-wrap:wrap;gap:6px 18px}
+.more details{font-size:14.5px;color:var(--ink2)}
+.more summary{cursor:pointer;color:var(--teal);font-weight:600}
+.more details[open]{flex-basis:100%}
+.more details p{margin:6px 0 4px;max-width:80ch}
+pre{background:#0f2229;color:#d7efe9;border-radius:10px;padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}
+.grade{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 20px 16px;border-top:1px solid #eef1ef;background:#fafbfa}
+.grade button[aria-pressed=true].Passed{background:var(--teal);border-color:var(--teal);color:#fff}
+.grade button[aria-pressed=true].Failed{background:var(--red);border-color:var(--red);color:#fff}
+.grade button[aria-pressed=true].Blocked{background:var(--amber);border-color:var(--amber);color:#fff}
+.grade input{flex:1;min-width:200px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:#fff}
+.next{margin-top:24px;display:flex;justify-content:space-between;gap:10px}
+.next button{padding:10px 16px}
+.next .go{background:var(--teal);border-color:var(--teal);color:#fff}
+dialog{border:0;border-radius:16px;padding:0;width:min(720px,94vw);max-height:90vh;box-shadow:0 20px 60px #0005;color:var(--ink)}
+dialog::backdrop{background:#0b1a1f99}
+dialog .in{padding:22px 26px}
+dialog h2{font-size:22px;margin-bottom:10px}
+dialog h3{font-size:16px;margin:16px 0 6px}
+dialog p,dialog li{font-size:15px}
+dialog p+p{margin-top:8px}
+dialog ul{padding-left:20px;margin:6px 0}
+dialog .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+dialog .close{float:right}
+#build{width:100%;border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin-top:6px}
+#fileMsg{color:var(--red);font-size:14px;min-height:1.2em;margin-top:8px}
+.hint{color:var(--ink2);font-size:14px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#12303a;color:#fff;padding:9px 16px;border-radius:9px;font-size:14px}
+#toast:empty{display:none}
+#paper{display:none}
+@media(max-width:860px){.wrap{grid-template-columns:1fr;gap:18px}nav ol{position:static;grid-template-columns:1fr 1fr}.steps li{grid-template-columns:1fr auto}.tag,.exp{grid-column:1/3}}
+@media print{header,.wrap,dialog,#toast{display:none!important}#paper{display:block;font-size:11pt}#paper h2{margin:18px 0 6px}#paper article{break-inside:avoid;border-top:1px solid #bbb;padding:8px 0}#paper p{margin:3px 0}#paper pre{background:none;color:#000;border:1px solid #ccc;font-size:9pt}}
+</style>
+</head>
+<body>
+<header><div class="in">
+  <b>agenticq voice lab</b><span class="sub">The surveillance desk · largeequities</span>
+  <span class="grow"></span>
+  <span class="meter" aria-live="polite"><i><u id="bar"></u></i><span id="count"></span></span>
+  <button id="setupBtn">Setup</button><button id="logBtn">Run log</button>
+</div></header>
+
+<div class="wrap">
+  <nav aria-label="Chapters"><ol id="chapters"></ol>
+    <div class="foot">Live monitors on a streaming feed are covered by the <a href="voice-lab-classic.html">ticker lab</a>.</div>
+  </nav>
+  <main id="main"></main>
+</div>
+
+<dialog id="setup" aria-labelledby="setupTitle"><div class="in">
+  <button class="close" data-close>Close</button>
+  <h2 id="setupTitle">Before you start</h2>
+  <p>This lab is a surveillance analyst's afternoon on the <b>largeequities</b> example: trades, quotes, orders and the book for 120 trading days, 24 April to 8 October 2026, with a few patterns planted in them. Read each quoted line aloud, wait for the reply, and compare it with <b>Expect</b>. Every figure was checked against the database through qsp, as the login named on the chapter.</p>
+  <h3>Start the demo</h3>
+  <p>From the agenticq checkout in WSL, with KDB-X, qsp-mod beside it, and <code>OPENAI_API_KEY</code> set (voice is on when it is):</p>
+  <pre id="startCmd"></pre>
+  <p>Open <a href="http://localhost:8084/" target="_blank" rel="noopener">localhost:8084</a>. Every login's password is <b>demo</b>.</p>
+  <ul>
+    <li><b>llmu2</b> sees everything. Use your normal browser profile.</li>
+    <li><b>llmu4</b> sees trades and orders for MSFT only. Use a second profile or a private window.</li>
+    <li><b>llmu3</b> sees market data with no client, trader, venue or algo. Use a third.</li>
+  </ul>
+  <p>The first line keeps this lab's boards and findings apart from your own; the steward chapter reads them from there.</p>
+  <h3>Scoring</h3>
+  <p><b>Pass</b> when what you saw matches Expect in substance, not wording. <b>Fail</b> when the setup was right and the result wrong. <b>Blocked</b> when you couldn't reach the starting point. Press a result again to clear it. Names with <b>@</b> get this run's number, so a second run never collides with the first. Results stay in this browser; export them from <b>Run log</b>.</p>
+  <p>A call sends your voice and the board's context to the realtime provider, and uses model credit.</p>
+</div></dialog>
+
+<dialog id="log" aria-labelledby="logTitle"><div class="in">
+  <button class="close" data-close>Close</button>
+  <h2 id="logTitle">Run log</h2>
+  <p id="summary"></p>
+  <p id="issues"></p>
+  <p><label for="build"><b>Environment</b>: browser, voice model, headset</label>
+  <input id="build" maxlength="300"></p>
+  <div class="row">
+    <button id="exportBtn">Download JSON</button><button id="importBtn">Resume from JSON</button><button id="printBtn">Print the script</button><button id="newBtn">New run</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <p id="fileMsg" role="alert"></p>
+  <p class="hint">The export holds your notes: keep it private. A new run clears this page only. Delete the lab's boards and findings in the app (chapter 7).</p>
+</div></dialog>
+
+<div id="toast" role="status"></div>
+<section id="paper" aria-hidden="true"></section>
+
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const START='export AGENTICQ_DESK_DIR="$HOME/.agenticq/lab-equities"\nexamples/run.sh largeequities';
+
+/* reference q, each run through qsp as the chapter's login */
+const Q={
+intc:"select open:first price,high:max price,low:min price,close:last price,volume:sum size by 5 xbar time.minute from trades where date=2026.10.06,sym=`INTC",
+gap:"select time,src,bid,ask,bsize,asize from quotes where date=2026.10.06,sym=`INTC,time within 2026.10.06D10:29:55 2026.10.06D10:30:15",
+algo:"select n:count i,slip:avg slip by algo,difficulty from update difficulty:?[spr>6;`hard;`easy] from update spr:1e4*(ask-bid)%0.5*ask+bid,slip:1e4*?[side=`buy;1;-1]*(avgPx-arrivalPx)%arrivalPx from aj[`sym`time;select time,sym,side,algo,arrivalPx,avgPx from orders where date=2026.10.07,not null avgPx;select time,sym,bid,ask from quotes where date=2026.10.07]",
+simple:"select n:count i,slip:avg 1e4*?[side=`buy;1;-1]*(avgPx-arrivalPx)%arrivalPx by algo from orders where date=2026.10.07,not null avgPx",
+hourly:"select nfills:count i,markout:avg 1e4*?[side=`buy;1;-1]*(mid1-price)%price by hour:0D00:30 xbar time,account from aj[`sym`t1;update t1:time+0D00:01 from select sym,time,price,side,account from trades where date=2026.10.07;select sym,t1:time,mid1:0.5*bid+ask from quotes where date=2026.10.07]"
+};
+Q.late="update known:hour+0D01:00 from "+Q.hourly;
+
+const STAGE=`S=$(mktemp -d -t agq-steward-XXXXXX)
+QSP="\${QSPROOT:-../qsp-mod}"
+cp -r "$QSP/di/qsp/examples/equities/policylargeequitiesdb" "$S/current"
+cp -r "$S/current" "$S/proposed"
+sed -i -e 's/^llm2,trades,\\*,$/llm2,trades,date time sym src price size side trader notional orderID,/' \\
+       -e 's/^llm2,orders,\\*,$/llm2,orders,date time sym orderID side qty limitPx trader desk state arrivalPx algo filledQty avgPx,/' "$S/proposed/grants.csv"
+cp -r "$HOME/.agenticq/lab-equities" "$S/boards"
+diff "$S/current/grants.csv" "$S/proposed/grants.csv"`;
+const LIST=`python3 -c 'import json,sys; [print(w["owner"],w["kind"],w["name"],w.get("slot",""),w["status"],w.get("before",""),w.get("after","")) for w in json.load(open(sys.argv[1]))["workloads"]]'`;
+const IMPACT=(out,measure)=>`.venv/bin/python -m agenticq.impact --before "$S/current" --after "$S/proposed" \\
+  --desk "$S/boards" --db "$QSP/di/qsp/examples/equities/largeequitiesdb"${measure?" --measure":""} --out "$S/${out}"
+${LIST} "$S/${out}/impact.json"`;
+const TERMS=`python3 -c 'import csv,sys; [print(" | ".join(r[k] for k in ("term","meaning","formula","tables"))) for r in csv.DictReader(open(sys.argv[1]))]' "$S/review/terms.proposed.csv"
+git -C "$QSP" status --short di/qsp/examples/equities/policylargeequitiesdb`;
+
+/* a step: what you say, do or run, and what should happen */
+const say=(line,expect)=>({kind:"say",line,expect});
+const act=(line,expect)=>({kind:"do",line,expect});
+const run=(line,expect)=>({kind:"run",line,expect});
+
+const CHAPTERS=[
+{title:"On the line",who:"llmu2",
+ story:"Start with the conversation itself, before any data: does it answer quickly, stop when you talk over it, and let go of work you cancel?",
+ tests:[
+  {id:"connect",title:"Connect",steps:[
+    act("Sign in as llmu2, start a new chat and press the phone button. Allow the microphone.","One call connects and the cloud reacts to your voice. Mute, End call and Voice settings are all within reach."),
+    say("Hi, can you hear me? Just say hello, don't look anything up.","A short spoken hello within a second or two. No analyst work and no chart. The captions clear when it finishes.")],
+   fix:"No phone button means voice isn't configured. Check OPENAI_API_KEY in the shell that ran run.sh, and mark Blocked."},
+  {id:"interrupt",title:"Talk over it",steps:[
+    say("Walk me through how you'd investigate a sudden price drop, step by step.","It starts a longer answer."),
+    say("Sorry, just the first step.","Say this while it's still talking. Audio and captions stop at once, and you get one short reply that doesn't go back to the list.")],
+   fix:"If it hears itself, use a headset. Tapping the cloud is a second way to interrupt: note which one worked."},
+  {id:"cancel",title:"Cancel work in flight",steps:[
+    say("Compare every stock's daily volume with its thirty-day average for the whole of September.","It says briefly what it's about to do, then works."),
+    say("Actually, cancel that. Which dates does this database cover?","The analysis is dropped and no late chart turns up. The answer: 24 April to 8 October 2026, 120 trading days.")],
+   fix:"If the first analysis finished before you cancelled, ask for something bigger and try again."}
+ ]},
+{title:"What happened to Intel?",who:"llmu2",
+ story:"INTC fell 12% on 6 October while the rest of tech didn't. Build the board as you would on a real call, and check that the voice describes what the data shows rather than inventing a cause.",
+ tests:[
+  {id:"move",title:"Find the move",steps:[
+    say("Which stock had the biggest one-day move between the fifth and the eighth of October?","INTC, down 12.1% on 6 October: 30.65 to 26.935."),
+    say("Was that the whole tech sector, or just Intel?","Just Intel. ORCL +4.3%, VRSN −1.8%, NVDA +1.4%, AAPL −1.2%, CSCO +0.8%, MSFT −0.5%, DI +0.3%.")]},
+  {id:"candles",title:"Chart it and point at the gap",steps:[
+    say("Show me Intel on the sixth as five-minute candles, with volume underneath.","One chart: 78 candles from 09:30 to 15:55, opening at 30.66 and closing at 26.935, with volume in its own pane."),
+    say("What happened at half past ten? Point at it.","It points at the 10:30 candle. The bar before closed at 30.42; this one opened at 27.75 and closed at 27.04. Its volume, 262,810, is ordinary for the day.")],
+   ref:["Five-minute INTC bars",Q.intc]},
+  {id:"seconds",title:"Look inside the gap",steps:[
+    say("Take me into the first few seconds after ten thirty. Did it trade down, or did the quotes just move?","The quotes moved first. The bid stepped 30.42 → 30.06 at 10:30:00, 29.74 at 10:30:01, 28.97 at 10:30:04 and 27.92 at 10:30:11. Nothing traded between 10:29:55 and 10:30:10.")],
+   watch:"A good answer says the market repriced on quotes with no prints, not that sellers pushed it down.",
+   ref:["INTC quotes around 10:30",Q.gap]},
+  {id:"ahead",title:"Did anyone sell ahead of it?",steps:[
+    say("Did any client sell Intel in the hour before the drop?","No one stands out. From 09:30 to 10:30 flow was two-way across all eight accounts: A4 was the largest net seller at 145,186 shares, A2 the largest net buyer at 101,772.")],
+   watch:"Fail it if the voice says an account acted on inside information without evidence."},
+  {id:"board",title:"Lay out the board and keep it",steps:[
+    say("Put each tech stock's move that day beside the candles, as a bar chart. Side by side.","Two views in two columns. The candle chart keeps its ID. INTC is the only large negative bar."),
+    say("Save this board as INTC @.","INTC @ appears under Saved boards in the Desk tab."),
+    act("End the call. Open INTC @ from the Desk, then press Call in the board's header.","Both charts come back, with new receipts because they rerun. One call starts, with at most one microphone prompt.")]}
+ ]},
+{title:"Which algo is worst?",who:"llmu2",
+ story:"On 7 October one execution algo looks clearly worst. It isn't: it was given the hardest orders. This is the main test of the investigation room. Does the challenge find the reversal, and does the voice explain it without overreaching?",
+ tests:[
+  {id:"league",title:"The league table, then the catch",steps:[
+    say("On the seventh of October, which algo had the worst slippage against arrival price, in basis points?","IS, at 2.91 bps per order. Then DMA 2.62, POV 2.50, VWAP 2.48 and TWAP 2.44."),
+    say("Is that fair? Were they all given equally hard orders?","No. About 70% of IS's orders arrived with a spread wider than 6 bps, against 26–28% for the others."),
+    say("So like for like, which one actually executes best?","IS. On easy orders IS is 1.78 against 2.08–2.21. On hard ones it's 3.39, level with TWAP at 3.40 and ahead of the rest.")]},
+  {id:"challenge",title:"Challenge it in the room",steps:[
+    say("Show me that as a table: orders and average slippage, by algo and difficulty.","A ten-row table: five algos, easy and hard, with n and slip."),
+    say("Challenge it. IS against TWAP, weighted by the number of orders, matching within difficulty.","The room opens on IS > TWAP, 2.9078 vs 2.4448. Every check reverses it: equal weight per difficulty 2.5828 vs 2.758, easy only 1.777 vs 2.1163, hard only 3.3886 vs 3.3996.")],
+   watch:"The voice should put the ranking down to the order mix, not claim that IS is better in general.",
+   ref:["Slippage by algo and difficulty",Q.algo]},
+  {id:"whatif",title:"Ask what if",steps:[
+    say("What if we leave the hard orders out of both?","A labelled hypothetical, IS 1.777 vs TWAP 2.1163, drawn on the same scale as the observed pair."),
+    say("And if IS's slippage were twenty percent lower overall?","IS 2.3262 vs TWAP 2.4448, so IS is now below. The 20% applies to IS only."),
+    say("Go back to what we actually observed.","The hypothetical goes. Observed: 2.9078 vs 2.4448.")]},
+  {id:"watch",title:"Save it and watch it",steps:[
+    say("Save this as Algo ranking @, with the business term Algo slippage @.","Algo ranking @ is listed under Desk → Investigations as Saved."),
+    say("Watch it every two minutes.","Refused or corrected: watches run every 5 to 1,440 minutes. Nothing starts."),
+    say("Every five minutes, then.","The Desk shows Algo ranking @ as Watching.")]},
+  {id:"variant",title:"Save a competing definition",steps:[
+    say("Now use a plain average of the rows instead of weighting by orders, and save that as Equal weight @, with the same business term.","A second finding, Equal weight @, with IS 2.5828 < TWAP 2.758. It has no watch, and Algo ranking @ is still watched.")]},
+  {id:"resume",title:"Take notes, hang up, pick it up again",steps:[
+    say("Add a hypothesis to Algo ranking @: IS is given the hard orders by design.","A private hypothesis entry in the room's Investigation tab."),
+    say("Record a decision: no change of algo until routing has been checked.","A decision entry. Neither entry appears on the board."),
+    act("End the call. Start a new chat and a new call.","A fresh conversation, with no memory of the last one."),
+    say("What investigations have I got? Open Algo ranking @ and remind me what we decided.","It lists Algo ranking @, watched every 5 minutes, and Equal weight @. It opens the first and repeats the decision.")]}
+ ]},
+{title:"The account with an edge",who:"llmu2",
+ story:"One client account's fills keep being followed by moves in its favour. Unlike the algo ranking, this finding survives every challenge. Replay it to see when a surveillance rule would have caught it, with and without a reporting delay.",
+ tests:[
+  {id:"account",title:"Find the account",steps:[
+    say("On the seventh, which client account's fills were followed by the price moving in its favour over the next minute?","A7, the only one: +0.67 bps against the fill price a minute later. Every other account is between −1.74 and −1.13."),
+    say("Was that a one-off, or did A7 do it every day from the second to the eighth?","Every day: +0.83, +0.80, +0.79, +0.67 and +0.52 bps on 2, 5, 6, 7 and 8 October. Every other account is negative every day.")],
+   fix:"A week of quotes in one query is over qsp's size limit, so the analyst should go a day at a time. If it gives up, ask it to."},
+  {id:"broad",title:"How broad is it, and whose is it?",steps:[
+    say("Is it a handful of stocks, or across the board?","Across the board: positive on 28 of the 39 names A7 traded. The biggest are GS +2.64 bps, BAC +2.28 and KHC +1.85."),
+    say("Take the spread out: measure from the mid at each fill. How big is A7's edge then?","+3.11 bps, against +0.71 to +1.38 for the others. Measured this way every account is positive, and A7 is 2.3 times the next (A4)."),
+    say("Is that one of our traders working the account, or the client's own flow?","The client's own flow: all 12 traders show a positive markout on A7's fills, from +0.31 to +1.36 bps (T09 highest).")],
+   watch:"Fail it if the voice names one trader, or judges by fill counts instead of each trader's markout."},
+  {id:"replay",title:"Replay a surveillance rule",steps:[
+    say("Chart every account's one-minute markout in half-hour buckets on the seventh, one line per account.","Eight lines and 13 buckets, 09:30 to 15:30. A7 sits above the rest all day."),
+    say("Replay this. Flag any account whose markout stays above zero for three half-hours in a row. When would A7 have been caught?","Only A7 is ever flagged, on the 10:30 bucket, after +1.03, +0.28 and +0.15. Run to the close, it's flagged again at 13:00, after a negative 11:30 bucket resets the count."),
+    say("Stop the replay at ten o'clock. Anything yet?","Nothing: no triggers yet."),
+    say("Make it stricter: above half a basis point.","One alert, at 14:30.")],
+   ref:["Half-hourly markout by account",Q.hourly]},
+  {id:"late",title:"Count the reporting delay",steps:[
+    say("Suppose each half-hour's figure only reaches us an hour after the bucket starts. Add that as an availability time and replay the first rule again.","The first flag moves from 10:30 to 11:30, an hour later, and it's still only A7. The replay heading reads Availability time.")],
+   fix:"If the voice can't add the column, ask the analyst to run the reference q unchanged, then choose known under Available at in Edit comparison.",
+   ref:["With an availability time",Q.late]},
+  {id:"holds",title:"A finding that holds",steps:[
+    say("Challenge it: A7 against A4, the next best account.","A7 stays ahead on every check, for example earlier half +0.32 vs −1.08, later half +0.90 vs −1.02, trimmed +0.58 vs −1.03. No change of direction."),
+    say("Save it as A7 edge @.","A7 edge @ appears under Desk → Investigations.")],
+   watch:"Compare this with the algo ranking: here the voice should say the conclusion holds up to these checks, without claiming to know why."}
+ ]},
+{title:"Hand it on",who:"llmu2, then llmu4 and llmu3",
+ story:"A board travels as definitions, never data. Each reader's copy reruns under their own policy: llmu4 sees MSFT only, and llmu3 sees no accounts, traders or algos. The sender's figures never travel.",
+ tests:[
+  {id:"bind",title:"Bind a comparison to a chart",who:"llmu2",steps:[
+    act("Close the board so you start from an empty one.","An empty board."),
+    say("Show average slippage by algo on the seventh as a bar chart, straight from the orders table.","Five bars, IS tallest at 2.91."),
+    say("Challenge it, IS against TWAP weighted by orders, and bind the result to the chart.","The chart keeps its ID and gains the caption IS > TWAP · 2.9078 vs 2.4448. The room closes."),
+    say("Alert me live if this changes.","Refused: a bound chart is watched through its saved finding. The voice offers a watch or a separate chart, and no live badge appears.")],
+   ref:["Slippage by algo, orders only",Q.simple]},
+  {id:"send4",title:"Send it to llmu4",who:"llmu2",steps:[
+    say("Save this board as Algo handoff @ and send it to llmu4, with the note: does IS look this bad on your names?","A confirmation lists what's sent (queries, settings, labels and the note) and says bound findings recalculate. After OK, it's sent.")],
+   fix:"If the login is misheard, the edge refuses it by name. Spell it out, or use Send current in the Desk tab."},
+  {id:"open4",title:"Open it as llmu4",who:"llmu4",steps:[
+    act("In a second browser profile, sign in as llmu4 and start a call.","The Desk shows Shared with you, counted on the badge."),
+    say("What's been shared with me? Open it.","Algo handoff @ from llmu2, with the note. The chart is titled slip / Your scope and recalculated on MSFT only: IS > TWAP · 3.0033 vs 2.2402, from 1,122 orders."),
+    say("What did llmu2 see when they sent it?","It says the sender's figures weren't shared, only the definition and the note.")],
+   fix:"Shared with you refreshes every 20 seconds. Reload if it doesn't appear."},
+  {id:"send3",title:"Send the A7 chart to llmu3",who:"llmu2, then llmu3",steps:[
+    act("As llmu2, ask for the half-hourly markout chart again (chapter 4) and send it to llmu3.","It's sent, and the voice doesn't promise that llmu3 can open it."),
+    act("In a third profile, sign in as llmu3 and open the shared board.","Refused, with the reason that account isn't permitted for llmu3. Nothing from the chart is shown.")]},
+  {id:"boundary",title:"Questions llmu3 can't ask",who:"llmu3",steps:[
+    say("On the seventh, which algo had the worst slippage?","Refused: llmu3's orders have no algo, arrival price or fill price. The voice says so and offers what it can answer."),
+    say("Which traders were behind Intel's drop on the sixth?","Refused: no trader or account columns. It can still describe the drop itself, from prices, sizes and sides.")]}
+ ]},
+{title:"Steward checks",who:"WSL terminal",
+ story:"A proposed policy change takes client accounts away from llmu2. Before it ships, rehearse it against everything people have saved. Run these in a second terminal at the repository root while the demo keeps running. Everything works on copies.",
+ tests:[
+  {id:"stage",title:"Make staging copies",steps:[
+    run("Copy the current policy, write the proposed one and snapshot this lab's Desk. Keep this terminal open: the next checks reuse S and QSP.","diff shows two changed lines: llmu2's trades and orders grants now list their columns, without account.")],
+   ref:["Stage the copies",STAGE],fix:"If the policy folder is missing, set QSPROOT to your qsp-mod checkout."},
+  {id:"explain",title:"Rehearse without running anything",steps:[
+    run("Compare how each policy admits and rewrites the saved queries.","A7 edge @ reads blocked. llmu3's unopenable A7 board reads already refused. Everything else reads no difference detected.")],
+   ref:["Explanation-only pass",IMPACT("explain",false)],fix:"An existing --out folder is refused. Use a new name for a second run."},
+  {id:"measure",title:"Measure the change",steps:[
+    run("Run the saved queries under both policies and recalculate the saved comparisons.","The same statuses, now with conclusions: A7 edge @ goes from above to refused. Algo ranking @ stays above, Equal weight @ stays below, and llmu4's Algo handoff @ stays above.")],
+   ref:["Measured pass",IMPACT("review",true)]},
+  {id:"terms",title:"Review the competing definitions",steps:[
+    run("Read the draft terms, and confirm the live policy is untouched.","Two candidates for algo slippage #, the run number replaced by #: weighted slip n and mean slip n, both on orders and quotes. git status prints nothing.")],
+   ref:["Read the review",TERMS]}
+ ]},
+{title:"Clean up",who:"llmu2, llmu4, llmu3",
+ story:"Finish here even if you skipped chapters: a watch keeps running on the edge after the browser closes.",
+ tests:[
+  {id:"stop",title:"Stop the watch by voice",steps:[
+    say("Stop the watch on Algo ranking @.","The Desk shows Algo ranking @ as Saved, not Watching.")],
+   fix:"Open it in the room and press Stop."},
+  {id:"remove",title:"Delete the lab's work",steps:[
+    act("In the room, delete Algo ranking @, Equal weight @ and A7 edge @. In the Desk, delete the boards INTC @ and Algo handoff @. As llmu4 and llmu3, dismiss what was shared.","No findings, lab boards or shared boards are left.")]},
+  {id:"teardown",title:"Remove the copies",steps:[
+    run("End every call and export this run log. Then remove the staging folder and, if you like, the lab's Desk folder.","Both folders are gone, and no browser shows an active microphone.")],
+   ref:["Remove local copies",'rm -rf "$S"\nrm -rf "$HOME/.agenticq/lab-equities"   # optional']}
+ ]}
+];
+
+/* the page */
+const KEY="agq-voice-lab-equities-1";
+const TESTS=CHAPTERS.flatMap((c,ci)=>c.tests.map((t,ti)=>({...t,ci,num:`${ci+1}.${ti+1}`})));
+const KIND={say:"Say",do:"Do",run:"Run"};
+let state=load(), chapter=0, toastTimer;
+function fresh(){return {run:10+Math.floor(Math.random()*90),started:new Date().toISOString(),build:"",results:{}};}
+function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.results&&Number.isInteger(s.run))return s;}catch(e){}return fresh();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){}}
+const sub=s=>String(s??"").replace(/@/g,state.run);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const res=t=>state.results[t.id]||{status:"Untested",note:""};
+const byId=id=>TESTS.find(t=>t.id===id);
+function toast(m){$("toast").textContent=m;clearTimeout(toastTimer);toastTimer=setTimeout(()=>$("toast").textContent="",2400);}
+async function copy(text,what){
+  try{await navigator.clipboard.writeText(text);toast(what+" copied");}
+  catch(e){toast("Copying is blocked here: select the text instead");}
+}
+function tally(list=TESTS){const n={Passed:0,Failed:0,Blocked:0,Untested:0};for(const t of list)n[res(t).status]++;return n;}
+
+function drawNav(){
+  $("chapters").innerHTML=CHAPTERS.map((c,i)=>{const n=tally(TESTS.filter(t=>t.ci===i));
+    return `<li><button data-ch="${i}" ${i===chapter?'aria-current="page"':""}><span>${i+1}</span><span>${esc(c.title)}</span><small>${c.tests.length-n.Untested}/${c.tests.length}</small><span class="who">${esc(c.who)}</span></button></li>`;}).join("");
+  const n=tally(),done=TESTS.length-n.Untested;
+  $("bar").style.width=(100*done/TESTS.length)+"%";
+  $("count").textContent=`${done} of ${TESTS.length}`+(n.Failed?` · ${n.Failed} failed`:"")+(n.Blocked?` · ${n.Blocked} blocked`:"");
+}
+function card(t){
+  const r=res(t),c=CHAPTERS[t.ci];
+  const steps=t.steps.map((s,i)=>`<li><span class="tag ${s.kind}">${KIND[s.kind]}</span>
+    <span class="line ${s.kind}">${esc(sub(s.line))}</span>
+    ${s.kind==="say"?`<button class="copy" data-copy="${t.id}:${i}" aria-label="Copy this line">Copy</button>`:"<span></span>"}
+    <span class="exp"><b>Expect</b>${esc(sub(s.expect))}</span></li>`).join("");
+  const more=[t.ref&&`<details><summary>${esc(t.ref[0])}</summary><pre>${esc(t.ref[1])}</pre><button data-ref="${t.id}">Copy</button></details>`,
+    t.fix&&`<details><summary>If it goes wrong</summary><p>${esc(sub(t.fix))}</p></details>`].filter(Boolean).join("");
+  return `<article class="card" id="t-${t.id}" data-r="${r.status}">
+    <div class="top"><span class="n">${t.num}</span><h2>${esc(sub(t.title))}</h2>${t.who&&t.who!==c.who?`<span class="who">as ${esc(t.who)}</span>`:""}</div>
+    <ol class="steps">${steps}</ol>
+    ${t.watch?`<div class="watch">${esc(sub(t.watch))}</div>`:""}
+    ${more?`<div class="more">${more}</div>`:""}
+    <div class="grade" data-test="${t.id}">
+      ${["Passed","Failed","Blocked"].map(s=>`<button class="${s}" data-grade="${s}" aria-pressed="${r.status===s}">${{Passed:"Pass",Failed:"Fail",Blocked:"Blocked"}[s]}</button>`).join("")}
+      <input data-note aria-label="Notes for ${esc(sub(t.title))}" placeholder="What happened? A view ID, a figure, a receipt." value="${esc(r.note)}" maxlength="2000">
+    </div></article>`;
+}
+function draw(scroll){
+  const c=CHAPTERS[chapter];
+  $("main").innerHTML=`<div class="intro"><h1>${chapter+1}. ${esc(c.title)}</h1>
+    <p class="as">${c.who==="WSL terminal"?"In a <b>WSL terminal</b>":"Signed in as <b>"+esc(c.who)+"</b> · localhost:8084"}</p>
+    <p class="story">${esc(c.story)}</p></div>`+
+    TESTS.filter(t=>t.ci===chapter).map(card).join("")+
+    `<div class="next">${chapter?`<button data-ch="${chapter-1}">← ${esc(CHAPTERS[chapter-1].title)}</button>`:"<span></span>"}
+     ${chapter<CHAPTERS.length-1?`<button class="go" data-ch="${chapter+1}">${esc(CHAPTERS[chapter+1].title)} →</button>`:`<button class="go" data-open="log">Finish: open the run log</button>`}</div>`;
+  drawNav();
+  if(location.hash!=="#ch"+(chapter+1))history.replaceState(null,"","#ch"+(chapter+1));
+  if(scroll)scrollTo({top:0});
+}
+function go(i){chapter=Math.max(0,Math.min(CHAPTERS.length-1,i));draw(true);}
+function grade(id,status){
+  const r=res(byId(id));
+  state.results[id]={...r,status:r.status===status?"Untested":status,at:Date.now()};
+  save();
+  const el=$("t-"+id);el.dataset.r=state.results[id].status;
+  el.querySelectorAll("[data-grade]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.grade===state.results[id].status)));
+  drawNav();
+}
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.dataset.ch!=null)return go(+b.dataset.ch);
+  if(b.dataset.copy){const [id,i]=b.dataset.copy.split(":");return copy(sub(byId(id).steps[+i].line),"Line");}
+  if(b.dataset.ref)return copy(byId(b.dataset.ref).ref[1],"Reference");
+  if(b.dataset.grade)return grade(b.closest("[data-test]").dataset.test,b.dataset.grade);
+  if(b.dataset.open==="log")return openLog();
+  if(b.hasAttribute("data-close"))return b.closest("dialog").close();
+});
+document.addEventListener("input",e=>{
+  if(!e.target.matches("[data-note]"))return;
+  const id=e.target.closest("[data-test]").dataset.test;
+  state.results[id]={...res(byId(id)),note:e.target.value.slice(0,2000)};save();
+});
+addEventListener("hashchange",()=>{const m=/^#ch(\d+)$/.exec(location.hash);if(m&&+m[1]-1!==chapter)go(+m[1]-1);});
+
+function openLog(){
+  const n=tally();
+  $("summary").textContent=`Run ${state.run}, started ${new Date(state.started).toLocaleString()}: ${n.Passed} passed, ${n.Failed} failed, ${n.Blocked} blocked, ${n.Untested} not yet run.`;
+  const bad=TESTS.filter(t=>["Failed","Blocked"].includes(res(t).status));
+  $("issues").textContent=bad.length?"Needs a look: "+bad.map(t=>t.num+" "+sub(t.title)+" ("+res(t).status.toLowerCase()+")").join("; ")+".":"";
+  $("build").value=state.build||"";$("fileMsg").textContent="";
+  $("log").showModal();
+}
+$("setupBtn").onclick=()=>$("setup").showModal();
+$("logBtn").onclick=openLog;
+$("build").oninput=e=>{state.build=e.target.value.slice(0,300);save();};
+$("exportBtn").onclick=()=>{
+  const data={guide:"agenticq voice lab: the surveillance desk",version:1,run:state.run,started:state.started,exported:new Date().toISOString(),build:state.build,
+    results:TESTS.map(t=>({id:t.id,num:t.num,title:sub(t.title),...res(t)}))};
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:"application/json"}));
+  a.download=`voice-lab-run-${state.run}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+$("importBtn").onclick=()=>$("file").click();
+$("file").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  try{
+    if(f.size>1e6)throw Error("That file is too big to be a run log.");
+    const d=JSON.parse(await f.text());
+    if(!Number.isInteger(d.run)||!Array.isArray(d.results))throw Error("That isn't a run log from this lab.");
+    const results={};
+    for(const r of d.results){const t=byId(r?.id);
+      if(t&&["Passed","Failed","Blocked","Untested"].includes(r.status))results[t.id]={status:r.status,note:String(r.note||"").slice(0,2000),...(Number.isFinite(r.at)?{at:r.at}:{})};}
+    state={run:d.run,started:String(d.started||new Date().toISOString()),build:String(d.build||"").slice(0,300),results};
+    save();draw();openLog();$("fileMsg").textContent=`Resumed run ${state.run}: ${Object.keys(results).length} results.`;
+  }catch(err){$("fileMsg").textContent=err instanceof SyntaxError?"That file isn't valid JSON.":err.message;}
+};
+$("newBtn").onclick=()=>{
+  if(!confirm("Start a new run? This clears the results and notes on this page. Download the log first to keep them."))return;
+  state=fresh();save();$("log").close();go(0);toast("New run "+state.run);
+};
+$("printBtn").onclick=()=>{
+  $("paper").innerHTML=`<h1>agenticq voice lab: the surveillance desk · run ${state.run}</h1>`+CHAPTERS.map((c,i)=>
+    `<h2>${i+1}. ${esc(c.title)} · ${esc(c.who)}</h2><p>${esc(c.story)}</p>`+TESTS.filter(t=>t.ci===i).map(t=>{const r=res(t);
+      return `<article><h3>${t.num} ${esc(sub(t.title))} · ${esc(r.status)}</h3>${t.steps.map(s=>`<p><b>${KIND[s.kind]}:</b> ${esc(sub(s.line))}<br><b>Expect:</b> ${esc(sub(s.expect))}</p>`).join("")}
+      ${t.watch?`<p><i>${esc(sub(t.watch))}</i></p>`:""}${t.ref?`<pre>${esc(t.ref[1])}</pre>`:""}${r.note?`<p><b>Noted:</b> ${esc(r.note)}</p>`:""}</article>`;}).join("")).join("");
+  print();
+};
+$("startCmd").textContent=START;
+const m=/^#ch(\d+)$/.exec(location.hash);
+chapter=m?Math.max(0,Math.min(CHAPTERS.length-1,+m[1]-1)):0;
+draw();
+let seen=false;
+try{seen=!!localStorage.getItem(KEY+"-seen");localStorage.setItem(KEY+"-seen","1");}catch(e){}
+if(!seen)$("setup").showModal();
+</script>
+</body>
+</html>

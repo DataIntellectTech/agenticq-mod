@@ -1,0 +1,32 @@
+[project]
+name = "agenticq"
+version = "0.1.0"
+description = "Governed AI analytics on kdb+: agenticq's edge (HTTP, MCP, sign-in, the agent and the model gateway) and its command line, in front of agenticq's q process and a qsp server"
+requires-python = ">=3.11"
+dependencies = [
+  "pykx>=4.2",          # KX's IPC codec: agenticq is reached over kdb IPC, never HTTP
+  "mcp>=2.3",           # the official MCP SDK: streamable HTTP transport and sessions
+  "starlette>=1.0",
+  "uvicorn[standard]>=0.30",  # with websockets, for the chat's channel
+  "httpx>=0.28",        # the model gateway
+  "pyjwt[crypto]>=2.9", # OIDC bearer tokens
+]
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[project.scripts]
+agenticq = "agenticq.cli:main"
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"agenticq.agent" = ["prompts/*.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

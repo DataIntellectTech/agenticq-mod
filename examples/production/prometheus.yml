@@ -1,0 +1,13 @@
+# scraping agenticq's edge: /metrics answers its own machine only, so run this (or an agent that
+# forwards to your Prometheus) on the edge's host
+scrape_configs:
+  - job_name: agenticq
+    scrape_interval: 30s
+    static_configs:
+      - targets: ["127.0.0.1:8080"]
+# what to watch:
+#   rate(agenticq_agent_turns_total{ok="false"}[15m])                  failing turns
+#   rate(agenticq_model_requests_total{status!="200"}[15m])            model errors and timeouts (504)
+#   increase(agenticq_model_tokens_total[1d])                          spend, by model
+#   sum by (call) (rate(agenticq_call_seconds_sum[15m]))
+#     / sum by (call) (rate(agenticq_calls_total[15m]))                 mean seconds per call, by call

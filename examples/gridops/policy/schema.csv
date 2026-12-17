@@ -1,0 +1,214 @@
+tbl,col,typ,att,bytes,description
+depots,depot,s,,9.6,Date - the HDB partition column.
+depots,code,s,,4,When the call reached the contact centre (the national 105 number).
+depots,town,s,,9.6,"Caller's supply point, where identified (personal data)."
+depots,area,s,,3,"Caller's postal sector, e.g. XB2 4."
+depots,character,s,,6.4,Depot.
+depots,lat,f,,8,"power_cut, etr_request, dangerous_wires_down, voltage_complaint, psr_registration, tree_near_line, new_connection or general_enquiry."
+depots,lon,f,,8,Seconds the caller waited in the queue.
+primaries,primary,s,,7,Seconds the call lasted once answered (0 if abandoned).
+primaries,depot,s,,9.6,Whether the caller hung up before being answered.
+primaries,name,s,,18.9,Call ID.
+primaries,firmMva,f,,8,"Crew ID, e.g. ASH_OHL1 (depot code, then kind)."
+primaries,transformers,j,,8,Home depot.
+primaries,lat,f,,8,"MPN (Marchland Power Networks' own staff) or the contractor: Greenline, ArborWest (vegetation), PylonCivils (civils)."
+primaries,lon,f,,8,"overhead (linesmen), cable (jointers), faultRestoration, vegetation (tree cutting) or civils."
+hvfeeders,hvFeeder,s,,11,Name of the crew lead.
+hvfeeders,primary,s,,7,Number of people in the crew.
+hvfeeders,depot,s,,9.6,"Meter Point Administration Number (13 digits, prefix 99 in this data): one per supply point, the key - the customer's identifier wherever one appears."
+hvfeeders,lengthKm,f,,8,domestic or nondomestic.
+hvfeeders,overheadPct,f,,8,Secondary substation that supplies it.
+hvfeeders,ratingA,j,,8,HV feeder.
+hvfeeders,circuit,s,,9.1,Primary substation.
+hvfeeders,nop,s,,11,Depot.
+secondaries,secondary,s,,16,"Postcode sector, e.g. XB2 4. It holds a space: in q, sector like ""XB2 4""."
+secondaries,hvFeeder,s,,11,Whether its secondary substation is pole- or ground-mounted.
+secondaries,primary,s,,7,Postal address (personal data).
+secondaries,depot,s,,9.7,"Full postcode, e.g. XB2 4QT (personal data)."
+secondaries,pos,j,,8,Whether it has a smart meter that sends half-hourly readings.
+secondaries,mounting,s,,5.8,"Has an electric vehicle charger (a low carbon technology, LCT)."
+secondaries,ratingKva,j,,8,Has a heat pump (LCT).
+secondaries,sector,s,,6,Has rooftop solar (LCT).
+secondaries,lat,f,,8,"Solar capacity in kW peak, 0 if none."
+secondaries,lon,f,,8,"Named new-build estate, if any: Calder Meadows (all-electric, heat pumps and EVs) or Fenside Rise (solar on most roofs)."
+customers,mpan,s,,14,"Which LV way (outgoing low-voltage circuit) of its substation it is on: 1 to 4 at ground-mounted substations, 1 at pole-mounted ones."
+customers,customerType,s,,9.3,"Depot (operating area), ASHMERE to EASTWOLD; the key. Every network table carries it."
+customers,secondary,s,,16,"Three-letter depot code that prefixes its asset IDs (ASH, BRK, CAL, DEN, EAS)."
+customers,hvFeeder,s,,11,The town the depot is named for.
+customers,primary,s,,7,Postal area letters of the depot (XA to XE): every postal sector in it starts with these.
+customers,depot,s,,9.5,"coastal, rural, urban or mixed: rural and coastal depots are mostly overhead line, urban mostly underground cable."
+customers,sector,s,,6,Latitude of the depot office.
+customers,mounting,s,,6.5,Longitude of the depot office.
+customers,address,C,,30.7,The day the incident began - the HDB partition column.
+customers,postcode,s,,8,When the estimate was published.
+customers,smartMeter,b,,1,Incident.
+customers,ev,b,,1,Depot.
+customers,heatPump,b,,1,Estimated time of restoration given.
+customers,pv,b,,1,"initial (automatic, at the start), crew_on_site, or revised."
+customers,pvKwp,f,,8,When the incident began.
+customers,estate,s,,1.4,Date - the HDB partition column. Always constrain it.
+customers,lvWay,j,,8,"When SCADA logged the event, to the second."
+psr,mpan,s,s,14,Depot.
+psr,depot,s,,9.5,Primary substation.
+psr,need,s,,15.2,HV feeder (empty for a primary or LV alarm).
+psr,medDep,b,,1,"The device: a feeder's circuit breaker (_CB), its normally open point (_NOP), a primary transformer (_T1) or a secondary substation."
+psr,extraNeeds,j,,8,"TRIP, AR_FAIL / AR_SUCCESS (auto-reclose), LOCKOUT, REMOTE_CLOSE, NOP_CLOSE, CB_CLOSE; FIRM_EXCEEDED (primary above firm capacity); VOLTAGE_HIGH / VOLTAGE_LOW (a secondary's meters out of the statutory range)."
+psr,name,s,,12.8,For an alarm: the voltage (V) or the load as a share of firm capacity; null otherwise.
+psr,phone,s,,13,"The incident it belongs to, for trips and switching."
+psr,contactPref,s,,6.3,Date requested - the HDB partition column.
+psr,carerPhone,s,,5.2,Customer the generator was for.
+psr,doorstepPassword,s,,8.6,The outage.
+psr,registered,d,,4,Their secondary.
+psr,lastVerified,d,,4,Depot.
+crews,crew,s,,8.8,When it was requested.
+crews,depot,s,,9.6,When it was running at the property.
+crews,company,s,,6.2,When it was taken away.
+crews,kind,s,,10.7,"Generator size, kVA."
+crews,lead,s,,13.3,Deployment ID.
+crews,size,j,,8,"HV (11kV) feeder ID, e.g. BRK_P2_F03 (feeder 3 out of primary BRK_P2); the key."
+smartmeter,date,d,,4,Primary substation the feeder is supplied from.
+smartmeter,time,p,,8,Depot.
+smartmeter,mpan,s,,14,Route length of the feeder's circuit in km.
+smartmeter,importKwh,e,,4,"Share of the feeder's length that is overhead line (on poles), in percent: overhead line is what wind and trees bring down."
+smartmeter,exportKwh,e,,4,"Feeder's thermal rating at its source substation, in amps: the most current it may carry."
+smartmeter,avgVoltage,e,,4,"overhead (over 60% overhead line), underground (under 25%) or mixed."
+lvmonitor,date,d,,4,The feeder it can be back-fed from through its normally open point when a fault isolates part of it.
+lvmonitor,time,p,,8,The day the incident began - the HDB partition column.
+lvmonitor,secondary,s,,16,Incident.
+lvmonitor,depot,s,,9.7,"Postcode sector affected, e.g. XB2 4. It holds a space: in q, sector like ""XB2 4""."
+lvmonitor,meters,j,,8,Depot.
+lvmonitor,importKwh,e,,4,Customers in that sector who lost supply.
+lvmonitor,exportKwh,e,,4,When the first of them lost supply.
+lvmonitor,voltageMin,e,,4,When the last of them was restored.
+lvmonitor,voltageAvg,e,,4,When the incident began.
+lvmonitor,voltageMax,e,,4,The day the incident began - the HDB partition column. Always constrain it.
+scada,date,d,,4,"Incident ID, INC_YYYYMMDD_NNNN; the key."
+scada,time,p,,8,When supply was lost.
+scada,hvFeeder,s,,11,HV feeder affected.
+scada,primary,s,,7,Depot.
+scada,depot,s,,10.3,HV (a whole 11kV feeder tripped) or LV (one secondary or one LV way of it).
+scada,mw,e,,4,"permanent, or transient (the breaker reclosed within seconds: a short interruption only)."
+scada,mvar,e,,4,"weather_wind, tree, lightning, equipment_failure, cable_fault, fuse_overload, third_party, animal or unknown."
+scada,amps,e,,4,Where the fault was: the first secondary of the faulted section (HV) or the secondary (LV).
+scada,kv,e,,4,Customers off supply for 3 minutes or more (Ofgem's CI count).
+scada,breakerClosed,b,,1,Sum over those customers of the minutes each was off (Ofgem's CML).
+primaryload,date,d,,4,When the last customer was restored.
+primaryload,time,p,,8,Primary substation.
+primaryload,primary,s,,7,Customers who lost supply for under 3 minutes (transients); not in CI or CML.
+primaryload,depot,s,,9.6,The day the incident began - the HDB partition column.
+primaryload,mw,e,,4,Incident.
+primaryload,mvar,e,,4,Customer interrupted (personal data).
+primaryload,mva,e,,4,Depot.
+primaryload,tapPos,h,,2,Their secondary substation.
+primaryload,topOilC,e,,4,When they lost supply.
+events,date,d,,4,When it came back.
+events,time,p,s,8,Minutes off supply (3 or more: shorter ones are not recorded per customer).
+events,depot,s,,8,"How they were restored: remote, manual or repair."
+events,primary,s,,7,Date - the HDB partition column. Always constrain it.
+events,hvFeeder,s,,11,Start of the half hour.
+events,device,s,,14.3,Secondary substation; every reading is the sum or range over its smart meters.
+events,event,s,,10.7,Depot.
+events,reading,f,,8,"Smart meters reporting. Rows with fewer than five are withheld, so no household can be singled out: a secondary missing from a half hour had too few meters, not no load."
+events,incidentId,s,,18,"Energy drawn by the reporting meters, kWh (only smart meters: not the whole substation's load)."
+weather,date,d,,4,"Energy exported by them, kWh."
+weather,time,p,,8,"Lowest meter voltage in the half hour, volts. The statutory range is 216.2 V to 253.0 V."
+weather,depot,s,,9.6,"Average meter voltage, volts."
+weather,tempC,f,,8,"Highest meter voltage, volts."
+weather,windMph,f,,8,"Primary substation ID (33/11kV), e.g. CAL_P1; the key. Prefix: its depot's code."
+weather,gustMph,f,,8,Depot the primary belongs to.
+weather,rainMm,f,,8,"Primary substation's full title, e.g. Calderwick Meadows."
+weather,cloud,f,,8,"Firm capacity in MVA: the load the substation can carry with one transformer out of service (N-1). Load above it is a security-of-supply risk, not an overload."
+weather,lightning,j,,8,Number of 33/11kV transformers (two at every primary).
+incidents,date,d,,4,Latitude.
+incidents,incidentId,s,,18,Longitude.
+incidents,startTime,p,,8,Date - the HDB partition column. Always constrain it.
+incidents,hvFeeder,s,,11,Minute.
+incidents,depot,s,,10,Primary substation.
+incidents,level,s,,3,Depot.
+incidents,kind,s,,10,"Total real power through the primary, MW."
+incidents,cause,s,,5,"Total reactive power, MVAr."
+incidents,faultSecondary,s,,8.5,"Apparent power, MVA; compare with primaries.firmMva."
+incidents,customersInterrupted,j,,8,"On-load tap changer position (1 to 17), raised as load rises to hold the busbar voltage."
+incidents,customerMinutesLost,j,,8,"Transformer top-oil temperature, degrees C."
+incidents,endTime,p,,8,Supply point of the person on the register: the same identifier as in customers.
+incidents,primary,s,,7,Depot whose network supplies them.
+incidents,shortInterruptions,j,,8,"Primary need recorded on the Priority Services Register, e.g. pensionable_age, oxygen_concentrator, kidney_dialysis (special category data)."
+restorations,date,d,,4,"Medically dependent: relies on electrically powered medical equipment (heart_lung_ventilator, oxygen_concentrator, kidney_dialysis, nebuliser). These customers are called first in an outage and may require a generator."
+restorations,incidentId,s,,18,Number of further needs recorded beyond the main one.
+restorations,time,p,,8,Name of the registered person (personal data).
+restorations,stage,j,,8,Phone number on the register (personal data).
+restorations,method,s,,7,"How they asked to be contacted: phone, text, carer or doorstep."
+restorations,secondary,s,,16,"Carer's or nominee's phone, if any (personal data)."
+restorations,depot,s,,8,Password a visitor must give so the customer knows the visit is genuine (secret).
+restorations,startTime,p,,8,Date first registered.
+interruptions,date,d,,4,Date the details were last confirmed with the customer: they should be re-checked at least every two years.
+interruptions,incidentId,s,,18,The day the incident began - the HDB partition column (a restoration after midnight is still filed under the start day).
+interruptions,mpan,s,,14,Incident.
+interruptions,depot,s,,8,When this secondary was restored.
+interruptions,secondary,s,,16,"Restoration stage, 1 first."
+interruptions,offTime,p,,8,"remote (switched from the control room), manual (a crew back-fed it through the normally open point) or repair (the fault itself fixed)."
+interruptions,onTime,p,,8,Secondary substation restored.
+interruptions,durationMin,i,,4,Depot.
+interruptions,method,s,,7,When the incident began.
+etrs,date,d,,4,Date - the HDB partition column. Always constrain it.
+etrs,time,p,,8,Minute of the reading.
+etrs,incidentId,s,,18,"HV feeder, measured at its circuit breaker in the primary."
+etrs,depot,s,,8,Primary substation.
+etrs,etr,p,,8,Depot.
+etrs,reason,s,,9.7,"Real power flowing out on the feeder, MW."
+etrs,startTime,p,,8,"Reactive power, MVAr."
+incidentareas,date,d,,4,"Current, A; compare with hvfeeders.ratingA for utilisation."
+incidentareas,incidentId,s,,18,"Busbar voltage, kV (nominal 11)."
+incidentareas,sector,s,,6,Whether the feeder's circuit breaker was closed; 0b while a fault had locked it out.
+incidentareas,depot,s,,8,"Secondary (distribution) substation ID, 11kV to 400/230V, e.g. EAS_P1_F02_S004; the key."
+incidentareas,customersAffected,j,,8,HV feeder it is on.
+incidentareas,firstOff,p,,8,Primary substation.
+incidentareas,lastOn,p,,8,Depot.
+incidentareas,startTime,p,,8,Position along its feeder counting out from the primary (1 is nearest): a fault isolates every secondary beyond it.
+welfare,date,d,,4,"pole (pole-mounted, rural, small) or ground (ground-mounted, urban, large)."
+welfare,time,p,s,8,Transformer rating in kVA.
+welfare,mpan,s,,14,"Postcode sector it mostly serves, e.g. XA1 2. It holds a space: in q match it with like, sector like ""XA1 2""."
+welfare,depot,s,,8,Latitude.
+welfare,incidentId,s,,18,Longitude.
+welfare,channel,s,,5,Reading date - the HDB partition column. Always constrain it.
+welfare,attempt,j,,8,Start of the half-hour the reading covers.
+welfare,outcome,s,,10.4,Supply point (personal data: one household's consumption).
+welfare,staff,s,,5.1,"Energy drawn from the network in the half hour, kWh."
+generators,date,d,,4,"Energy exported (solar) in the half hour, kWh."
+generators,mpan,s,,14,"Average RMS voltage at the meter over the half hour, volts; null while the supply was off."
+generators,incidentId,s,,18,Date - the HDB partition column. Always constrain it.
+generators,secondary,s,,16,Ten-minute observation.
+generators,depot,s,,11,Depot.
+generators,requested,p,,8,"Air temperature, degrees C."
+generators,deployed,p,,8,"Mean wind speed, mph."
+generators,removed,p,,8,"Maximum gust, mph. Work at height stops above 50 mph."
+generators,kva,f,,8,"Rain in the ten minutes, mm."
+generators,genId,s,,9,"Cloud cover, 0 to 1."
+calls,date,d,,4,Lightning strikes detected in the depot's area in the ten minutes.
+calls,time,p,s,8,Date of the contact - the HDB partition column.
+calls,mpan,s,,12,When the contact was made or attempted.
+calls,sector,s,,6,Customer contacted (a PSR customer).
+calls,depot,s,,8,Depot.
+calls,reason,s,,10.2,The outage it was about.
+calls,waitSec,i,,4,"call, text (automatic), carer_call or door_knock."
+calls,handledSec,i,,4,"Attempt number for this customer in this outage, 1 first."
+calls,abandoned,b,,1,"no_answer, number_not_recognised, text_sent, has_backup_battery, generator_requested, moving_to_family, hospital_advised, carer_will_attend, food_van_info, hot_meal_requested or ok_no_help."
+calls,callId,s,,12,"Welfare agent (WEL01..), crew ID for a door knock, AUTO for a text."
+workorders,date,d,,4,Date raised - the HDB partition column.
+workorders,woId,s,,14,Work order ID; the key.
+workorders,raised,p,,8,When raised.
+workorders,depot,s,,9,Depot.
+workorders,primary,s,,7,Primary substation.
+workorders,hvFeeder,s,,11,"HV feeder, where it applies."
+workorders,secondary,s,,16,"Secondary substation, where it applies."
+workorders,incidentId,s,,18,"The incident it repairs, if any."
+workorders,kind,s,,9,"fault_repair, lv_fault, vegetation (programmed tree cutting), storm_clearance, inspection or civils."
+workorders,company,s,,4,"Who does it: MPN or a contractor (Greenline, ArborWest, PylonCivils)."
+workorders,crew,s,,8,Crew assigned.
+workorders,priority,s,,3,P1 (emergency) to P4 (routine).
+workorders,due,d,,4,Date it should be complete.
+workorders,started,p,,8,When work started.
+workorders,completed,p,,8,When work finished.
+workorders,costGbp,f,,8,Cost in pounds sterling (commercial).
+workorders,notes, ,,6,Free-text notes from the crew or contractor.
+workorders,status,s,,9,"As of the end of the data (2026.11.30): complete, in_progress, open, or overdue (past its due date and not complete)."

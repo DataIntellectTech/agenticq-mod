@@ -1,0 +1,35 @@
+# agenticq on an electricity network: a distribution network operator over an autumn and a storm, eleven
+# people in nine roles.
+# Run it with examples/run.sh gridops: it reads this file, so change ports and paths here.
+
+[qsp]
+address = "localhost:5120"
+login = "agq"                        # agenticq's login to qsp: run.sh puts it in users.txt
+password = "env:QSP_PASS"           # set by run.sh, from users.txt
+
+[core]
+port = 8093
+users = "~/.agenticq/examples/gridops/users.txt"   # the logins: the people (password demo), qsp's, the edge's
+store = "~/.agenticq/examples/gridops/store"
+workspace = "~/.agenticq/examples/gridops/workspaces"
+retention_days = 30
+autofix = true
+
+[edge]
+port = 8083                          # http://localhost:8083/
+password = "env:EDGE_PASS"          # set by run.sh, from users.txt
+
+[auth]
+users_file = "~/.agenticq/examples/gridops/users.txt"
+
+[agent]
+guidance = "../../agents/guidance/gridops.md"
+
+[voice]
+# the chat out loud - a mic, answers read aloud, a call: on when OPENAI_API_KEY is set
+enabled = "auto"
+
+[models]
+# OpenAI's models with OPENAI_API_KEY; or a models file, for OpenRouter or another provider:
+# file = "~/.agenticq/models.json"
+rpm = 120

@@ -1,0 +1,21 @@
+# Python
+.venv/
+__pycache__/
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.ruff_cache/
+# secrets and local config: never committed
+config.env
+/agenticq.toml
+*.env
+# eval runs and scratch output
+eval/runs/
+blog-post-agenticq-wordpress.html
+docs/blog-img/
+docs/video-run-of-show.md
+devTools/
+
+# the voice line: phones, PIN hashes, webhooks
+examples/voice/people.json

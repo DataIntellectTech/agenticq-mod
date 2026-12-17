@@ -1,0 +1,9 @@
+# Microsoft 365 Agents SDK for Python (replaces legacy botbuilder-core)
+microsoft-agents-activity>=0.4.0
+microsoft-agents-hosting-core>=0.4.0
+microsoft-agents-hosting-aiohttp>=0.4.0
+microsoft-agents-authentication-msal>=0.4.0
+
+# HTTP client for agenticq's POST /api/agent SSE stream & env loading
+httpx>=0.28.0
+python-dotenv>=1.0.0

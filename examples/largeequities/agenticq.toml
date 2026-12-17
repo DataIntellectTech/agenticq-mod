@@ -1,0 +1,35 @@
+# agenticq on the equities desk at scale: qsp-mod's largeequitiesdb - five months of every name - under its
+# own policy, for agents doing surveillance (llmu1 to llmu4) and a desk (desku1).
+# Run it with examples/run.sh largeequities: it reads this file, so change ports and paths here.
+
+[qsp]
+address = "localhost:5130"
+login = "agq"                        # agenticq's login to qsp: run.sh puts it in users.txt
+password = "env:QSP_PASS"           # set by run.sh, from users.txt
+
+[core]
+port = 8094
+users = "~/.agenticq/examples/largeequities/users.txt"   # the logins: the people (password demo), qsp's, the edge's
+store = "~/.agenticq/examples/largeequities/store"
+workspace = "~/.agenticq/examples/largeequities/workspaces"
+retention_days = 30
+autofix = true
+
+[edge]
+port = 8084                          # http://localhost:8084/
+password = "env:EDGE_PASS"          # set by run.sh, from users.txt
+
+[auth]
+users_file = "~/.agenticq/examples/largeequities/users.txt"
+
+[agent]
+guidance = "../../agents/guidance/equities.md"
+
+[voice]
+# the chat out loud - a mic, answers read aloud, a call: on when OPENAI_API_KEY is set
+enabled = "auto"
+
+[models]
+# OpenAI's models with OPENAI_API_KEY; or a models file, for OpenRouter or another provider:
+# file = "~/.agenticq/models.json"
+rpm = 120

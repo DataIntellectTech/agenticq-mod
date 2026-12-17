@@ -1,0 +1,38 @@
+# agenticq on a kdb+tick estate on qsp's ticker example. qsp here is the estate's compiler (qsp-mod's
+# di/qsp/examples/ticker/demo.sh): it holds the policy and the catalogue but no data, and seals each query
+# as a plan for the gateway that runs it across the ticker's RDBs, HDB and reference process. agenticq
+# talks to it as to any qsp server.
+# Run it with examples/run.sh ticker: it reads this file, so change ports and paths here.
+
+[qsp]
+address = "localhost:5020"
+login = "gateway"                    # the compiler's gateway login, from the estate's ticker-users.txt: password demo
+password = "env:QSP_PASS"           # set by run.sh, from users.txt
+
+[core]
+ticker = "localhost:5010"  # coalesced updates wake streaming monitors
+port = 8092
+users = "~/.agenticq/examples/ticker/users.txt"   # the logins: the people (password demo), qsp's, the edge's
+store = "~/.agenticq/examples/ticker/store"
+workspace = "~/.agenticq/examples/ticker/workspaces"
+retention_days = 30
+autofix = true
+
+[edge]
+port = 8082                          # http://localhost:8082/
+password = "env:EDGE_PASS"          # set by run.sh, from users.txt
+
+[auth]
+users_file = "~/.agenticq/examples/ticker/users.txt"
+
+[agent]
+guidance = "../../agents/guidance/ticker.md"
+
+[voice]
+# the chat out loud - a mic, answers read aloud, a call: on when OPENAI_API_KEY is set
+enabled = "auto"
+
+[models]
+# OpenAI's models with OPENAI_API_KEY; or a models file, for OpenRouter or another provider:
+# file = "~/.agenticq/models.json"
+rpm = 120

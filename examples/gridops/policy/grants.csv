@@ -1,0 +1,106 @@
+entity,tbl,columns,filter
+# ---- network: the reference data every operational role works from
+network,depots,*,
+network,primaries,*,
+network,hvfeeders,*,
+network,secondaries,*,
+network,crews,*,
+network,weather,*,
+# ---- control: the control engineer runs the whole network in real time. They see every feeder and
+# every customer's place on it, and which customers are medically dependent - but not who they are,
+# how to reach them, or what their need is. No raw smart meter data, no costs, no callers' identities
+control,scada,*,
+control,primaryload,*,
+control,lvmonitor,*,
+control,events,*,
+control,incidents,*,
+control,restorations,*,
+control,etrs,*,
+control,incidentareas,*,
+control,interruptions,*,
+control,customers,mpan customerType secondary hvFeeder primary depot sector mounting smartMeter ev heatPump pv pvKwp estate lvWay,
+control,psr,mpan depot medDep,
+control,generators,*,
+control,workorders,date woId raised depot primary hvFeeder secondary incidentId kind company crew priority due started completed notes status,
+control,calls,date time sector depot reason waitSec handledSec abandoned callId,
+# ---- crew: field staff see their own depot only (defs.q's depotof). They need addresses to find
+# properties and to know who is medically dependent before they switch, and the door knocks they are
+# sent on - but not the customer's need, phone or doorstep password
+crew,scada,*,depot in depotof qsp.USER
+crew,primaryload,*,depot in depotof qsp.USER
+crew,lvmonitor,*,depot in depotof qsp.USER
+crew,events,*,depot in depotof qsp.USER
+crew,incidents,*,depot in depotof qsp.USER
+crew,restorations,*,depot in depotof qsp.USER
+crew,etrs,*,depot in depotof qsp.USER
+crew,incidentareas,*,depot in depotof qsp.USER
+crew,interruptions,*,depot in depotof qsp.USER
+crew,customers,mpan customerType secondary hvFeeder primary depot sector mounting address postcode lvWay,depot in depotof qsp.USER
+crew,psr,mpan depot medDep,depot in depotof qsp.USER
+crew,generators,*,depot in depotof qsp.USER
+crew,welfare,date time mpan depot incidentId channel attempt outcome staff,"depot in depotof qsp.USER, channel=`door_knock"
+crew,workorders,date woId raised depot primary hvFeeder secondary incidentId kind company crew priority due started completed notes status,depot in depotof qsp.USER
+# ---- welfare: the customer welfare team looks after the Priority Services Register. Everything about
+# the customer and their outage; nothing about the network's machinery
+welfare,depots,*,
+welfare,secondaries,secondary hvFeeder depot sector,
+welfare,customers,mpan customerType secondary hvFeeder depot sector address postcode,
+welfare,psr,*,
+welfare,interruptions,*,
+welfare,welfare,*,
+welfare,generators,*,
+welfare,incidents,date incidentId startTime endTime hvFeeder depot level kind cause customersInterrupted,
+welfare,etrs,*,
+welfare,incidentareas,*,
+welfare,calls,*,
+welfare,weather,*,
+# ---- planning: network planning and data science. The network's measurements in full, and customers
+# only as anonymous counts by place and technology: no MPAN, no address, no PSR, no raw smart meter
+# data - LV questions go through lvmonitor, which never shows fewer than five meters
+planning,scada,*,
+planning,primaryload,*,
+planning,lvmonitor,*,
+planning,events,*,
+planning,incidents,*,
+planning,restorations,*,
+planning,incidentareas,*,
+planning,customers,customerType secondary hvFeeder primary depot sector mounting smartMeter ev heatPump pv pvKwp estate lvWay,
+planning,workorders,*,
+planning,calls,date time sector depot reason waitSec handledSec abandoned callId,
+# ---- regulatory: reporting to Ofgem - interruptions per customer, restoration standards, how the
+# Priority Services Register was served, ETRs and costs. Customers by MPAN but no names, addresses or
+# phone numbers
+regulatory,incidents,*,
+regulatory,restorations,*,
+regulatory,interruptions,*,
+regulatory,etrs,*,
+regulatory,incidentareas,*,
+regulatory,events,*,
+regulatory,customers,mpan customerType secondary hvFeeder primary depot sector,
+regulatory,psr,mpan depot need medDep registered lastVerified,
+regulatory,welfare,*,
+regulatory,generators,*,
+regulatory,calls,date time sector depot reason waitSec handledSec abandoned callId,
+regulatory,workorders,*,
+# ---- contractor: a tree-cutting contractor sees its own company's work orders (defs.q's companyof)
+# and the network where it holds contracts - nothing about customers
+contractor,workorders,*,company in companyof qsp.USER
+contractor,depots,*,
+contractor,hvfeeders,*,depot in contractordepots qsp.USER
+contractor,secondaries,secondary hvFeeder primary depot pos mounting sector lat lon,depot in contractordepots qsp.USER
+contractor,weather,*,depot in contractordepots qsp.USER
+# ---- public: the power cut line and website. Outages by postcode sector and when power is expected
+# back, published fifteen minutes after they begin, once confirmed. No feeder, substation or
+# customer: the network's layout is critical national infrastructure
+public,depots,depot town area,
+public,incidents,date incidentId startTime endTime depot level kind cause customersInterrupted,qsp.aged[startTime;0D00:15]
+public,incidentareas,date incidentId sector depot customersAffected firstOff lastOn,qsp.aged[firstOff;0D00:15]
+public,etrs,date time incidentId depot etr,
+# ---- privacy: the data protection officer answers subject access requests and audits use of
+# personal data - the only role that reads raw smart meter readings
+privacy,smartmeter,*,
+privacy,customers,*,
+privacy,psr,*,
+privacy,interruptions,*,
+privacy,welfare,*,
+privacy,calls,*,

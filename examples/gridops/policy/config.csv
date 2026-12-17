@@ -1,0 +1,11 @@
+setting,value
+# an HDB an agent talks to: every query names its dates, is sized before it runs, and is bounded
+requirepartition,1b
+maxpartitions,92
+maxrows,100000
+maxsize,50000000
+precheck,1b
+largeread,20000000
+# the data ends at midnight on 2026.11.30, so that is "now" (defs.q)
+clock,fn:gridclock
+exportgroup,`exporters

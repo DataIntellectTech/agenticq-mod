@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark light">
+  <title>agenticq · Governed KDB-X Intelligence</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="findings.css">
+</head>
+<body>
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="aurora a1"></span><span class="aurora a2"></span><span class="aurora a3"></span>
+    <span class="dot-grid"></span>
+  </div>
+
+  <header class="topbar">
+    <div class="brand">
+      <button id="sidebarBtn" class="btn btn-icon" type="button" title="Toggle sidebar" aria-label="Toggle sidebar"><i data-icon="panel"></i></button>
+      <span class="di-logo" role="img" aria-label="Data Intellect"></span>
+      <span class="brand-name">agenticq</span>
+      <button id="monitorChip" class="monitor-chip monitorToggle" type="button" title="Monitors, alerts, background results and saved boards">
+        <span class="mon-dot"></span><span class="mon-label">Monitors</span><span class="mon-alert hidden" aria-label="New alerts"></span>
+      </button>
+    </div>
+
+    <button id="cmdBtn" aria-label="Search and commands" class="search-trigger" type="button" title="Command palette (Ctrl+K)">
+      <i data-icon="search"></i>
+      <span class="search-text">Search prompts, chats &amp; commands…</span>
+      <span class="kbd-group"><kbd id="shortcutKey">Ctrl</kbd><kbd>K</kbd></span>
+    </button>
+
+    <div class="controls">
+      <div id="answerOptions">
+        <label class="ctrl select-wrap" title="Select LLM model">
+          <i data-icon="cpu"></i>
+          <select id="modelSelect" aria-label="Model"></select>
+          <i data-icon="chevDown" class="chev"></i>
+        </label>
+
+        <label id="reasoningCtrl" class="ctrl select-wrap hidden" title="Reasoning effort (o-series models)">
+          <i data-icon="gauge"></i>
+          <select id="reasoningSelect" aria-label="Reasoning effort">
+            <option value="" selected>effort: default</option>
+            <option value="off">effort: off</option>
+            <option value="low">effort: low</option>
+            <option value="medium">effort: medium</option>
+            <option value="high">effort: high</option>
+          </select>
+          <i data-icon="chevDown" class="chev"></i>
+        </label>
+
+        <button id="vizBtn" class="btn btn-toggle" type="button" title="Report: a designer agent turns each answer into a report, with figures, tables and charts from its receipts. Off: the analyst's raw answer">
+          <span class="switch" aria-hidden="true"><span class="knob"></span></span><span>Report</span>
+        </button>
+        <button id="speakBtn" class="btn btn-toggle hidden" type="button" title="Speak: each answer is read out to you, a short spoken version first - the full answer stays on screen">
+          <span class="switch" aria-hidden="true"><span class="knob"></span></span><span>Speak</span>
+        </button>
+      </div>
+      <button id="newChatBtn" aria-label="New chat" class="btn btn-new" type="button" title="Start a fresh chat">
+        <i data-icon="plus"></i><span>New chat</span>
+      </button>
+
+      <button class="btn btn-icon" type="button" popovertarget="preferences" aria-label="Settings and account" title="Settings and account">
+        <svg aria-hidden="true" width="20" height="20" fill="currentColor" viewBox="0 0 20 20"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg>
+      </button>
+    </div>
+    <div id="preferences" popover aria-label="Settings and account" role="group">
+      <div class="ctrl identity-chip" title="Authenticated qsp identity - every query runs under this user's policy">
+        <i data-icon="shield"></i>
+        <span id="boundBadge" class="hidden"></span>
+      </div>
+      <button class="btn btn-ghost" id="mobileSearch" type="button"><i data-icon="search"></i>Search and commands</button>
+      <div id="compactOptions"></div>
+      <button id="themeBtn" class="btn btn-ghost theme-btn" type="button" title="Toggle dark/light theme" aria-label="Toggle theme">
+        <i data-icon="moon" class="ico-dark"></i><i data-icon="sun" class="ico-light"></i>
+        Switch theme
+      </button>
+      <button id="signoutBtn" class="btn btn-ghost btn-signout hidden" type="button" title="Sign out, to sign in as another user"><i data-icon="logout"></i><span>Sign out</span></button>
+
+      <div class="connection-info">
+        <span class="brand-sub">qsp</span>
+        <span id="dbBadge" class="pill pill-muted">connecting…</span>
+        <span id="wsStatus" class="ws-pill" title="Realtime websocket channel">
+          <span class="ws-dot"></span><span class="ws-label">WS</span>
+        </span>
+      </div>
+    </div>
+  </header>
+
+  <div class="layout">
+    <aside id="sidebar" class="sidebar island">
+      <div class="side-tabs" role="tablist">
+        <button type="button" class="side-tab active" data-tab="chats" role="tab"><i data-icon="chat"></i><span>Chats</span></button>
+        <button type="button" class="side-tab" data-tab="desk" role="tab"><i data-icon="activity"></i><span>Desk</span><span id="deskBadge" class="tab-badge hidden"></span></button>
+        <button type="button" class="side-tab" data-tab="files" role="tab"><i data-icon="folder"></i><span>Workspace</span></button>
+        <button type="button" class="side-tab" data-tab="policy" role="tab"><i data-icon="lock"></i><span>Policy</span></button>
+      </div>
+
+      <div id="tab-chats" class="side-pane active">
+        <div class="side-search-wrap">
+          <i data-icon="search"></i>
+          <input id="chatSearch" type="text" class="side-search" placeholder="Filter chats…" autocomplete="off" />
+        </div>
+        <div class="side-title"><span>Recent</span></div>
+        <div id="sessionsList" class="sessions-list">
+          <div class="muted">No saved chats yet.</div>
+        </div>
+      </div>
+
+      <div id="tab-policy" class="side-pane">
+        <div class="side-section">
+          <div class="side-title"><span>Limits</span></div>
+          <div id="limitsSummary" class="limits-grid"></div>
+        </div>
+        <div class="side-section">
+          <div class="side-title"><span>Granted Tables</span><span id="termsBadge" class="pill pill-muted"></span></div>
+          <div id="permSummary" class="perm-list">
+            <div class="muted">Loading policy…</div>
+          </div>
+        </div>
+      </div>
+
+      <div id="tab-desk" class="side-pane">
+        <div class="side-section">
+          <div class="side-title">Investigations <button id="roomOpen" class="btn-xs" type="button">Open room</button></div>
+          <div id="findingList" class="desk-list"></div>
+        </div>
+        <div id="sharedSection" class="side-section hidden">
+          <div class="side-title"><span>Shared with you</span><span id="sharedCount" class="pill pill-muted"></span></div>
+          <div id="sharedList" class="desk-list"></div>
+          <div class="desk-note">Boards colleagues sent you. Opening one runs each query again as you, under your own permissions - you may see different rows than they did.</div>
+        </div>
+        <div class="side-section">
+          <div class="side-title"><span>Monitors</span><span id="monitorStatus" class="pill pill-muted"></span></div>
+          <div id="monitorRows" class="desk-list"></div>
+          <div class="desk-note">They keep running on the server after you hang up or close the page - cancel one to stop it.</div>
+        </div>
+        <div class="side-section">
+          <div class="side-title"><span>Alerts</span><span id="alertCount" class="pill pill-muted"></span></div>
+          <ol id="monitorHistory" class="desk-alerts"></ol>
+        </div>
+        <div class="side-section">
+          <div class="side-title"><span>Background results</span><button id="inboxRefresh" class="btn-xs" type="button" title="Check for new results">Refresh</button></div>
+          <div id="inboxList" class="desk-list"><div class="muted">Loading…</div></div>
+        </div>
+        <div class="side-section">
+          <div class="side-title"><span>Saved boards</span><span class="side-title-actions"><button id="boardSend" class="btn-xs" type="button" title="Send the charts on screen to a colleague">Send current</button><button id="boardSave" class="btn-xs" type="button" title="Save the charts on screen as a board you can load again">Save current</button></span></div>
+          <div id="boardsList" class="desk-list"><div class="muted">Loading…</div></div>
+        </div>
+      </div>
+
+      <div id="tab-files" class="side-pane">
+        <div class="side-section">
+          <div class="side-title"><span>Saved results</span><span class="side-title-actions"><span id="filesCount" class="pill pill-muted"></span><button id="filesRefresh" class="btn-xs" type="button">Refresh</button></span></div>
+          <div id="filesList" class="files-list">
+            <div class="muted">Loading…</div>
+          </div>
+          <div class="desk-note">Results saved from a chat or a call, with their receipts. Download one, or ask about it in the chat.</div>
+        </div>
+      </div>
+
+      <div class="side-footer">
+        <span class="seal-dot"></span>
+        <span class="mono" id="sideMeta">qsp enforced · audited · receipted</span>
+      </div>
+    </aside>
+
+    <main class="main island">
+      <div id="messages" class="messages"></div>
+
+      <section id="callView" class="call-view hidden" role="dialog" aria-label="Call with agenticq">
+        <div class="call-top">
+          <span class="call-live"><span class="call-dot"></span>On call <span id="callClock" class="mono">0:00</span></span>
+          <span class="call-who mono" id="callWho"></span>
+          <span class="call-top-actions">
+            <button id="callVoiceBtn" aria-label="Voice settings" class="btn btn-ghost call-voice-chip" type="button" title="Change the voice and speed"><i data-icon="volume"></i><span>Voice: <b id="callVoiceName"></b></span><i data-icon="sliders"></i></button>
+            <button id="callMinBtn" aria-label="Show chat" class="btn btn-ghost" type="button" title="Show the chat - the call carries on"><i data-icon="chat"></i><span>Show chat</span></button>
+          </span>
+        </div>
+        <div id="callSettings" class="call-settings hidden">
+          <div class="call-settings-head">Voice <span class="muted">- ▶ to hear one; picking one mid-call switches straight away</span></div>
+          <div id="voiceList" class="voice-list" role="radiogroup" aria-label="Voice"></div>
+          <label>Speed <select id="rateSelect">
+            <option value="1" selected>Normal</option><option value="1.05">Natural +</option><option value="1.15">Brisk</option>
+            <option value="1.3">Fast</option></select></label>
+          <label>Reasoning <select id="voiceEffort"><option>minimal</option><option>low</option><option>medium</option><option>high</option><option>xhigh</option></select></label>
+          <label>Voice position <select id="dockSide"><option value="auto">Automatic</option><option value="left">Left</option><option value="right">Right</option></select></label>
+          <label>Turn eagerness <select id="voiceEagerness"><option>auto</option><option>low</option><option>medium</option><option>high</option></select></label>
+          <label>Microphone filtering <select id="voiceNoise"><option value="near_field">Headset</option><option value="far_field">Room</option><option>off</option></select></label>
+          <label>Call limit <input type="number" min="0" max="1440" id="callMinutes" value="60" title="Minutes; 0 for no limit"> min</label>
+          <label id="visualChoice">Chart images for this call <select id="visionMode"><option value="off">Local checks only</option><option value="ask">Ask before sending</option><option value="auto">Background review</option></select></label>
+          <small id="visualNotice">Local checks stay in this browser.</small>
+          <div id="timingReadout" role="status"></div>
+        </div>
+        <div class="call-stage" id="voiceDock">
+          <button id="callOrb" class="call-orb" type="button" data-state="idle" aria-label="Interrupt voice or unmute" title="Tap to stop it mid-sentence">
+            <canvas width="1" height="1" aria-hidden="true"></canvas><span class="cloud-fallback" aria-hidden="true"></span>
+          </button>
+          <div class="call-intro">
+            <h2>What should we explore?</h2>
+            <p>Ask for a chart, compare results or walk through a trend.</p>
+          </div>
+          <div class="voice-copy">
+            <div id="callState" class="call-state">Connecting&hellip;</div>
+            <div class="call-captions" aria-live="polite">
+              <div id="capYou" class="cap cap-you"></div>
+              <div id="capAgent" class="cap cap-agent"></div>
+            </div>
+            <div id="callCheck" class="call-check hidden"></div>
+            <ol id="callSteps" class="call-steps"></ol>
+          </div>
+        </div>
+        <div class="call-controls">
+          <button class="btn call-ctl monitorToggle" type="button">Monitors</button>
+          <button id="callShare" class="btn call-ctl" type="button" title="Send these charts to a colleague: each runs again as them, under their own permissions">Send</button>
+          <button id="callMuteBtn" class="btn call-ctl" type="button" title="Mute your microphone" aria-pressed="false"><i data-icon="mic"></i><span>Mute</span></button>
+          <button id="callEndBtn" class="btn call-ctl call-end" type="button" title="Hang up"><i data-icon="phoneOff"></i><span>End call</span></button>
+        </div>
+      </section>
+      <div id="callBar" class="call-bar hidden" role="status">
+        <span class="call-dot"></span><span class="call-bar-state" id="callBarState">On call</span>
+        <span class="mono" id="callBarClock">0:00</span>
+        <button id="callExpandBtn" class="btn btn-ghost" type="button" title="Back to the call"><i data-icon="phone"></i><span>Call</span></button>
+        <button id="callBarEndBtn" class="btn call-end" type="button" title="Hang up" aria-label="Hang up"><i data-icon="phoneOff"></i></button>
+      </div>
+      <div id="viewPanel" class="view-panel hidden" role="region" aria-label="Visual workspace">
+        <div id="viewHead" class="view-head">
+          <span class="view-label">Workspace</span><span id="viewCount" class="view-count"></span>
+          <span id="tourCtl" class="tour-ctl hidden" role="group" aria-label="Walk-through">
+            <button class="btn-xs" type="button" data-tour="back" title="Back a view" aria-label="Back a view">‹</button>
+            <button class="btn-xs" type="button" data-tour="pause" title="Pause" aria-label="Pause or carry on">❚❚</button>
+            <button class="btn-xs" type="button" data-tour="next" title="Next view" aria-label="Next view">›</button>
+            <span id="tourStep" class="tour-step mono"></span>
+            <button class="btn-xs" type="button" data-tour="stop" title="End the walk-through" aria-label="End the walk-through">■</button>
+          </span>
+          <button id="roomBoard" type="button" class="btn-xs room-launch" title="Investigate the focused view" aria-label="Investigate the focused view"><i data-icon="activity"></i><span>Challenge</span></button>
+          <button id="boardCallBtn" class="btn-xs board-call hidden" type="button" title="Start a call about this board" aria-label="Start a call about this board"><i data-icon="phone"></i><span>Call</span></button>
+          <button class="btn-xs" id="addNote" type="button">+ Note</button>
+          <select id="boardColumns" class="tile-size" aria-label="Board layout" title="Set equal columns">
+            <option value="auto">Auto grid</option><option value="1">1 column</option>
+            <option value="2">2 columns</option><option value="3">3 columns</option><option value="4">4 columns</option>
+          </select>
+          <button class="btn-xs" id="fitBoard" type="button" title="Reset all sizes and columns">Reset fit</button>
+          <button id="viewClose" class="btn-xs view-x" type="button" title="Close them all" aria-label="Close them all">&times;</button>
+        </div>
+        <div id="viewGrid" class="view-grid"></div>
+      </div>
+      <section id="room" class="hidden" aria-label="Investigation room">
+        <header class="rm-head"><i data-icon="activity"></i><strong>Investigation room</strong>
+          <span id="rmStatus" role="status"></span>
+          <button type="button" class="btn-xs" id="rmClose" aria-label="Close investigation room">Close &times;</button>
+        </header>
+        <div id="rmScroll">
+          <div id="rmContent">
+            <div class="rm-tools">
+              <label>Evidence<select id="rmSource"></select></label>
+              <label>Saved findings<select id="rmSaved"></select></label>
+            </div>
+            <div id="rmError" role="alert"></div>
+            <div id="rmReport"></div>
+          </div>
+        </div>
+      </section>
+      <dialog id="boardNote" aria-labelledby="noteHeading">
+        <form id="noteForm">
+          <h2 id="noteHeading">Board note</h2>
+          <input id="noteTitle" maxlength="160" aria-label="Note title" placeholder="Title (optional)">
+          <textarea id="noteText" required maxlength="4000" rows="6" aria-label="Note text" placeholder="Write a takeaway or question" autofocus></textarea>
+          <small>Anyone you share the board with can read this note.</small>
+          <span role="alert" id="noteError"></span>
+          <div><button type="button" id="noteCancel" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Apply note</button></div>
+        </form>
+      </dialog>
+      <button id="jumpBtn" class="jump-btn hidden" type="button" title="Jump to latest" aria-label="Jump to latest"><i data-icon="arrowDown"></i></button>
+
+      <form id="composer" class="composer">
+        <div class="composer-box">
+          <textarea id="input" aria-label="Ask about your data" rows="1" placeholder="Ask about your data…"></textarea>
+          <div class="composer-actions">
+            <span class="composer-chip" title="Every query runs as this identity through qsp">
+              <i data-icon="shield"></i><span id="composerUser">governed</span>
+            </span>
+            <span id="usageMeta" class="usage-meta"></span>
+            <span class="composer-hint"><kbd>↵</kbd> send <kbd>⇧↵</kbd> newline</span>
+            <button id="stopBtn" class="btn btn-danger hidden" type="button"><i data-icon="stop"></i><span>Stop</span></button>
+            <button id="micBtn" class="btn btn-voice hidden" type="button" title="Say it: click, speak, and it sends when you stop (or click again). Hold to talk." aria-label="Speak your question"><span class="mic-ring" aria-hidden="true"></span><i data-icon="mic"></i></button>
+            <button id="callBtn" class="btn btn-voice btn-call hidden" type="button" title="Call: talk it through, back and forth, hands-free" aria-label="Start a call"><i data-icon="phone"></i></button>
+            <button id="sendBtn" class="btn btn-send" type="submit" title="Send (Enter)" aria-label="Send"><i data-icon="arrowUp"></i></button>
+          </div>
+        </div>
+      </form>
+    </main>
+
+    <!-- Provenance & Receipt Inspector Drawer -->
+    <aside id="inspector" class="inspector island hidden" aria-label="Receipt Provenance Inspector">
+      <div class="inspector-head">
+        <div class="inspector-seal" aria-hidden="true"><i data-icon="receipt"></i></div>
+        <div class="inspector-heading">
+          <div class="inspector-kicker">Provenance Inspector</div>
+          <div id="inspectorTitle" class="inspector-title">Receipt</div>
+        </div>
+        <button id="inspectorClose" class="btn btn-icon" type="button" title="Close inspector (Esc)" aria-label="Close inspector"><i data-icon="x"></i></button>
+      </div>
+      <div id="inspectorBody" class="inspector-body"></div>
+    </aside>
+  </div>
+
+  <div id="scrim" class="scrim hidden" aria-hidden="true"></div>
+
+  <!-- Floating chart tooltip -->
+  <div id="vizTooltip" class="viz-tooltip hidden" role="tooltip"></div>
+
+  <!-- Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmdOverlay" class="cmd-overlay hidden" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="cmd-modal">
+      <div class="cmd-input-wrap">
+        <i data-icon="search"></i>
+        <input id="cmdInput" type="text" class="cmd-input" placeholder="Type a command or search prompts…" autocomplete="off" />
+        <kbd>esc</kbd>
+      </div>
+      <div id="cmdList" class="cmd-list"></div>
+      <div class="cmd-foot">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span><span><kbd>↵</kbd> select</span><span><kbd>esc</kbd> close</span>
+        <span class="cmd-brand"><span class="seal-dot"></span>agenticq</span>
+      </div>
+    </div>
+  </div>
+
+  <script src="vendor/echarts.min.js"></script>
+  <script src="companion.js"></script>
+  <script src="stage.js"></script>
+  <script src="workspace.js"></script>
+  <script src="desk.js"></script>
+  <script src="findings.js"></script>
+  <script src="chat.js"></script>
+</body>
+</html>

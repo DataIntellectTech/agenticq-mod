@@ -1,0 +1,90 @@
+# agenticq: one file for both processes. Copy it to agenticq.toml (git ignores that name), then
+#   agenticq doctor     check every connection, login and key it names
+#   agenticq up         start agenticq's q process and its edge
+# A secret is never written here: "env:VAR" names the environment variable that holds it. A relative
+# path is taken from this file's directory.
+
+[qsp]
+# the qsp server agenticq points at - qsp-mod's di/qsp/bin/serve.q, whatever holds the data:
+#   q di/qsp/bin/serve.q -p 5100 -U users.txt -db DIR -policy DIR -gateway agenticq
+address = "localhost:5100"
+login = "agenticq"              # one of the policy's gateway logins (serve.q -gateway)
+password = "env:QSP_PASS"
+
+[core]
+# agenticq's q process (di/agenticq/bin/serve.q). It holds no data
+port = 8090
+users = "~/.agenticq/users.txt" # q's logins, user:password lines, no comments (docs/operations.md): the
+                                # policy's users, the edge's login below, admins'. chmod 600
+store = "~/.agenticq/store"     # sessions and chats, with the query results in them: keep it private
+retention_days = 30             # rows of the store older than this are dropped; leave out to keep all
+workspace = "~/.agenticq/workspaces"   # users' saved results; leave out for none
+autofix = true                  # apply a fix for the browser and MCP clients when qsp allows exactly one
+admins = []                     # IPC logins that may ask for suggestions, alerts and metrics
+public = false                  # answer an edge on another machine
+# q = "q"                       # the KDB-X binary
+
+[edge]
+# the HTTP side: the browser chat, MCP at /mcp, the JSON api and the agent
+port = 8080
+login = "edge"                  # its login at the q process: a line of [core] users
+password = "env:EDGE_PASS"
+public = false                  # listen on every interface
+hosts = []                      # host names requests may name, besides localhost
+base_url = ""                   # the public URL, for MCP's OAuth metadata
+# tls_cert = "~/.agenticq/tls/server.crt"   # serve https itself (agenticq cert HOST makes these),
+# tls_key = "~/.agenticq/tls/server.key"    # when no TLS proxy is in front
+# core_host = "localhost"       # where the q process is, when not on this machine
+# docs = "docs/site/dist"       # serve the docs site (docs/site/build.py) at /docs/, without sign-in
+
+[auth]
+# who a request is from: one way
+users_file = "~/.agenticq/users.txt"    # the same file: a sign-in page for browsers, basic auth for programs
+# session_key = "env:AGENTICQ_SESSION_KEY"   # signs sign-in cookies; set it when more than one edge serves one name
+# session_hours = 12                    # how long a browser's sign-in lasts
+# user = "alice"                        # one person on their own machine
+# header = "X-Forwarded-User"           # an SSO proxy's header...
+# proxies = ["10.0.0.5"]                # ...and the proxy's addresses
+# oidc_issuer = "https://login.example.com/"   # OIDC bearer tokens, for MCP clients and APIs
+# oidc_audience = "agenticq"
+
+[agent]
+# the agent that answers in the browser chat and at POST /api/agent
+# guidance = "agents/guidance/equities.md"   # what it should know of this data: terms of art, traps
+max_steps = 20                  # model calls with tools in one turn, before it must sum up
+reasoning = "low"               # a reasoning model's effort (gpt-5.x, o-series) unless the chat picks one
+# review = true                 # a reviewer checks each answer and flags what the reader must know
+# revision_rounds = 0           # times it may send an answer back. On the eval, a reviewer on the same
+                                # model sent most answers back and the fixes made them worse
+
+# [agent.roles]                 # the model the reviewer and the presenter use
+# critic = "gpt-5.5"            # default: the chat's
+# presenter = "gpt-5.6-luna"    # default: gpt-5.6-luna, when offered (else the chat's) - it only lays out
+
+[voice]
+# speech in and out on the browser chat: a mic beside the box, answers read aloud, and a call - a
+# realtime voice model to talk your data through with. Audio and the words said go to OpenAI - off
+# unless enabled
+enabled = false
+# key = "env:OPENAI_API_KEY"
+# realtime_model = "gpt-realtime-2.1"   # the call's voice
+# voice = "marin"               # marin and cedar sound the most natural
+# effort = "low"                # compare with medium in the call controls
+# eagerness = "high"  # use auto or low for longer pauses between phrases
+# noise = "near_field"          # far_field or off
+# vision_users = "alice,bob"   # opt-in per call, disabled unless a login is listed
+# vision_model = ""             # optional OpenAI-compatible chat/completions image model
+# vision_url = ""               # provider root, no /v1 suffix. Defaults to voice URL
+# vision_key = "env:VISION_KEY" # separate credential for a custom URL
+# speed = 1.0                  # 0.25 to 1.5
+# tts_model = "gpt-4o-mini-tts" # answers read out
+# stt_model = "gpt-transcribe"  # the mic, and the call's captions
+
+[models]
+# the models the agent may use: {"name": {"url": ..., "key": "env:VAR", "body": {...}}}.
+# Leave file out to offer OpenAI's, with OPENAI_API_KEY set
+# file = "~/.agenticq/models.json"
+timeout = 120                   # seconds, the whole request
+retries = 2
+rpm = 120                       # requests one user may make a minute (a question makes 2 to 10)
+tokens_per_day = 0              # tokens one user may use in a day; 0 for no limit

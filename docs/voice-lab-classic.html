@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>agenticQ • Voice call field guide</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#162e42;background:#f4f6f5;font:16px/1.55 system-ui,sans-serif}
+main,header>div{max-width:1140px;margin:auto;padding:32px 5%}header{background:#102e42;color:#eefdfb}header>div{padding-top:48px;padding-bottom:40px}h1,h2,h3,p{margin:0 0 12px}h1{font:500 clamp(36px,6vw,70px)/1.08 Georgia;letter-spacing:-.04em}h2{font:normal 32px Georgia;letter-spacing:-.025em;margin-top:28px}h3{font-size:19px;line-height:1.35}header p{max-width:710px;color:#cde1e4}small,b,summary{font-weight:700}small{font-size:12px;letter-spacing:.11em;text-transform:uppercase;color:#067062}header small{color:#71dfcc}article,figure,details,aside{background:white;border:1px solid #d5dfdf;padding:24px;border-radius:14px;margin:16px 0}
+figure{margin-top:0}svg{display:block;width:100%;height:auto}figcaption,footer{color:#4b6573;font-size:14px;margin-top:10px}
+.flow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:22px 0}.flow span{padding:14px;background:#e2f2ec;border-radius:9px;flex:1;min-width:145px}.flow span:nth-of-type(3){background:#dfeaf4}
+nav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:20px 0}
+button,select,input{font:inherit;color:inherit}button,select{background:white;padding:8px 14px;border:1px solid #bdced1;border-radius:24px;cursor:pointer}button:hover,button[aria-pressed=true]{background:#0b635b;color:white}input{accent-color:#00796e}input[type=checkbox]{width:20px;height:20px}#progress{margin-left:auto}article{display:grid;grid-template-columns:1fr 1.2fr;gap:26px;border-left:4px solid #a9bfc9}article.pass{border-left-color:#07846d;background:#f2fcf8}article p{margin:4px 0 12px}article h3{margin-top:8px}label{display:flex;align-items:center;gap:6px}code,pre{font:14px/1.6 ui-monospace,monospace;overflow-wrap:anywhere}pre{white-space:pre-wrap;background:#112f43;color:#e2fff6;padding:18px;border-radius:9px}summary{cursor:pointer}aside{background:#fff7e5;border-color:#eed3a7}#steps{font-variant-numeric:tabular-nums}#scrub{width:100%}
+@media(max-width:680px){article{grid-template-columns:1fr;gap:6px}figure,article{padding:15px}.flow{display:grid;grid-template-columns:1fr} .flow i{display:none}}
+@media print{button,nav,#scrub{display:none}article,figure{break-inside:avoid}header{background:white;color:black}header p,header small{color:#222}main,header>div{padding:10px}article{padding:12px;font-size:13px}}
+article>div{min-width:0}article[data-result=Failed]{border-left-color:#b23d27}article[data-result=Blocked]{border-left-color:#d5941b}
+textarea{width:100%;border:1px solid #bdced1;border-radius:9px;padding:10px;font:inherit;resize:vertical}article h3{overflow-wrap:anywhere}
+article details{background:#f2f6fa;padding:12px;border-radius:10px;margin-bottom:12px}article summary{font-weight:650;color:#16476a}article details:last-child{background:#fff6e7}
+article button{font-size:14px;margin-bottom:10px}article label{margin-bottom:12px}#lab,#zoom,article{scroll-margin:20px}#progress{font-size:14px}
+@media print{article details>*{display:block}textarea{display:none}}
+</style>
+<header><div><small>agenticQ &nbsp; / &nbsp; Voice lab &nbsp; · &nbsp; 01</small><h1>Take the call for a test drive</h1>
+<p>Start with one chart. Ask about a point, replay what happened, then reopen the investigation under your own permissions. Jump straight to <a style="color:#b2f4de" href="#lab">independent tests</a> or <a style="color:#b2f4de" href="#zoom">zoom recovery</a>.</p></div></header>
+<main>
+<figure><small>Interactive example &nbsp; / &nbsp; AAPL · 11 Dec 2026 · ticker demo</small><h2>How to read a five-minute candle</h2>
+<svg viewBox="0 0 880 290" role="img" aria-label="Five-minute price candles with volume and a moving average"><g id="plot"></g></svg>
+<label>Replay <input type="range" id="scrub" min="3" max="22" value="22"></label><b id="steps"></b>
+<figcaption>Drag to reveal each bucket. The wick spans low to high. Green candles close above the open. Red candles close below. Gold shows a three-bucket moving average. The first 22 bars come from the demo result, rounded to four decimals. The bars underneath show traded volume.</figcaption></figure>
+<h2>Start a real call</h2>
+<p>Use the ticker demo at <a href="http://localhost:8082/">localhost:8082</a> as <code>trader1</code>. Allow microphone access. I checked the figures here against the demo’s history on 13 December 2026: 23 dates from 18 November to 12 December. Most weekdays are full 09:30–16:00 sessions, and Friday 11 December has 78 five-minute bars for every symbol. 12 December and some late-November days come from the live feed running at odd hours, so they are partial. That is why the cards name 11 December rather than “the latest complete session”, which an analyst can fairly read as 12 December. Use today, from the live feed, for the live cards.</p>
+<p><b>If the data has rolled forward</b>, ask “Which recent date has AAPL and MSFT trades from 09:30 to 15:59 New York time? Check the first and last prints.” Substitute that date for 11 December throughout. Prices and volumes below are checkpoints for the original fixture only.</p>
+<div class="flow"><span><b>1 &nbsp; Voice</b><br>Hears the request</span><i>→</i><span><b>2 &nbsp; Analyst</b><br>Builds a query</span><i>→</i><span><b>3 &nbsp; qsp</b><br>Applies policy and signs</span><i>→</i><span><b>4 &nbsp; Browser</b><br>Draws and checks</span></div>
+<details><summary>Inspect the query verified against the running ticker</summary>
+<pre>select open:first price,high:max price,low:min price,
+       close:last price,volume:sum size,vwap:size wavg price
+by bucket:5 xbar time.minute
+from trade where date=2026.12.11,sym=`AAPL</pre>
+<p>This query assumes time-ordered prints. Inspect timestamps before relying on first and last. For each bucket compare the first and last trade, extrema, summed size and size-weighted price. The renderer passes values to ECharts in open, close, low, high order. In the verified demo, 1,777 AAPL prints produced 78 bars. The first opened at 189.8176 and closed at 190.1209 with 5,600 shares. The 15:55 bar closed at 186.4790.</p></details>
+<aside><b>What counts as a pass?</b> Match the behaviour below. Wording can vary. Never mark a data claim as passed solely because the assistant sounded confident. Inspect its source. A refused query should stay refused on every route.</aside>
+<h2>Follow a subscription</h2>
+<div class="flow"><span><b>Tickerplant</b><br>Updates</span><i>→</i><span><b>Relay</b><br>One signal per burst</span><i>→</i><span><b>q core + qsp</b><br>Rerun as owner</span><i>→</i><span><b>WebSocket</b><br>Chart or alert</span></div>
+<p>If the ticker is stopped, run <code>examples/run.sh ticker</code>. Sign in as <code>trader1</code>. Ask for a streaming watch on a small current-day aggregation. The relay subscribes to the tickerplant. Every change signal can wake all due streaming monitors. Each gets a fresh policy check. With no signals, the fallback refreshes after at least a minute, subject to the chosen interval. Ordinary monitors run at their selected intervals without needing the relay.</p>
+<aside><b>Leave the board and come back.</b> Ask for the monitor list before and after closing a chart. Then hang up and reopen the page. The Desk tab should show the same monitors, each live. Check the alert history, then cancel your test monitors. No speech is sent to a closed call.</aside>
+<h2>Optional walkthrough</h2>
+<p>Ask for AAPL on 11 December 2026 in five-minute buckets: 78 of them, 09:30 to 15:55. Request a close-price line and ask the analyst to include summed size as volume in the result. If any step fails, jump to the independent tests below.</p>
+<figure><small>Illustration · same view throughout</small>
+<svg viewBox="0 0 840 228" role="img" aria-label="One price chart gains a shaded band then a volume pane below it">
+<defs>
+<path id="line" d="M0 53L24 65L48 40L72 47L96 32L120 36L144 14L168 20L192 9L216 22" fill="none" stroke="#086f69" stroke-width="3"/>
+<path id="band" d="M44 33Q112 16 216 0L216 36Q112 47 44 65Z" fill="#d7e6fc" stroke="#77a6df"/>
+</defs>
+<g font-size="16" font-weight="600" fill="#153353">
+<text x="14" y="21">1 · Show close</text><text x="300" y="21">2 · Add bands</text><text x="586" y="21">3 · Add volume</text></g>
+<g fill="#f5f8fb"><rect x="10" y="36" width="245" height="162" rx="8"/><rect x="296" y="36" width="245" height="162" rx="8"/><rect x="582" y="36" width="245" height="162" rx="8"/></g>
+<g transform="translate(24 71) scale(1 1.4)"><use href="#line"/></g>
+<g transform="translate(310 71) scale(1 1.4)"><use href="#band"/><use href="#line"/></g>
+<g transform="translate(596 48)"><use href="#band"/><use href="#line"/>
+<path stroke="#9fafbc" d="M0 80H216"/><path stroke="#547db2" stroke-width="13" d="M8 137v-24M30 137v-36M52 137v-17M74 137v-43M96 137v-17M118 137v-27M140 137v-49M162 137v-25M184 137v-35M206 137v-14"/>
+<path stroke="#534d60" stroke-dasharray="4 3" d="M140 0V143"/></g></svg>
+<figcaption>Watch the view ID and the time window. The band follows price. The lower bars use their own zero baseline, with the cursor aligned to the same time above.</figcaption></figure>
+<p>In the call settings, try low and medium reasoning with the same request. Compare first audio across several turns. That clock starts at the speech-stop event, so judge any delay in detecting your pause separately. Edit time measures browser work. Analysis includes the analyst request. Background review has its own clock.</p>
+<h2 id="lab">Pick a test</h2><p>Choose any card. Start with its setup only if you need it. Mark <b>Blocked</b> if you cannot reach the starting state, or <b>Failed</b> if the request itself goes wrong. Notes and results stay in this tab until refresh. Download them before leaving.</p>
+<details id="zoom"><summary><b>Did it zoom or just plot a shorter result?</b></summary>
+<div class="flow"><span>Full session<br><b>09:30 – 16:00</b></span><i>→</i><span>Visible window<br><b>10:00 – 10:30</b></span><i>→</i><span>Wheel back out<br><b>Earlier bars return?</b></span></div>
+<p>Compare the view ID and source receipt before and after. If either changed, the original view was replaced or refreshed. If the source query only covers the half hour, zooming out cannot recover the missing data. Mark the original edit failed.</p>
+<p>To test “zoom back out” anyway, use the reset card below. Ask for a full session and use the wheel over the plot to narrow it yourself. You can skip the voice zoom test entirely.</p>
+<button id="resetTest">Go to the zoom-out test</button></details>
+<nav id="filters" aria-label="Test group"></nav><nav><select id="filter" aria-label="Filter by result"><option>All results</option><option>Untested</option><option>Passed</option><option>Failed</option><option>Blocked</option></select><button id="save">Download test log</button><button id="print">Print / save PDF</button><b id="progress"></b></nav>
+<div id="cards"></div>
+<h2>Operational boundaries</h2>
+<p><b>Results and trust.</b> Local indicators are calculated on the returned window, including any incomplete opening period. Check volume completeness and sorting. An overlay, annotation or spoken explanation is not itself signed. A number check cannot establish a correct interpretation. Spelled-out numbers may escape transcript checks.</p>
+<p><b>Persistence.</b> Dashboard definitions include queries, titles, original questions, annotations and watch settings. The edge stores them as private per-user files under <code>~/.agenticq/boards</code> or <code>AGENTICQ_DESK_DIR</code>. Protect that directory. Saved dates are literal. Loading reruns the queries. Undo restores visual specifications, not completed external actions or live subscriptions.</p>
+<p><b>Monitoring.</b> The q core owns up to 12 monitors per user. Eight charts fit on a board. Refreshes are spaced 1–3600 seconds apart, with a separate 0–3600 second alert cooldown. Closing a chart or leaving the call detaches the display. Cancel the subscription explicitly to stop it. The Desk tab shows every monitor, recent alerts, background results and saved boards. The call limit in minutes is in the call settings; zero disables it. Provider and idle timeouts still apply. A background question uses a separate agent session. Repeating briefings run on one edge process, immediately and then at the chosen interval after completion. They stop on restart, failure, cancellation or after approximately 24 hours. Eight running jobs per user; finished results stay in the Desk tab for a day, the newest 50. Scheduled analyses can consume model credits after hang-up.</p>
+<p><b>Audio.</b> Live audio and supplied context go to the configured realtime provider. Do not share sensitive audio without permission.</p>
+<p><b>Sent boards.</b> Sending a board gives a colleague its queries, chart settings, questions and your note - never the data. Opened, each query runs again as them, under their own policy, so they see only their own rows and are told when they differ from yours. Saved and sent boards are files under <code>AGENTICQ_DESK_DIR</code>: protect that directory. The recipient reads the query text and note, so write them accordingly.</p>
+<footer>Source map &nbsp; · &nbsp; ui/desk.js &nbsp; / &nbsp; ui/chat.js &nbsp; / &nbsp; src/agenticq/voice/call.py &nbsp; / &nbsp; src/agenticq/edge/desk.py</footer></main>
+<script>
+const $=id=>document.getElementById(id);
+const series=[["09:30", 189.8176, 190.197, 189.7415, 190.1209, 5600], ["09:35", 190.0448, 190.1785, 189.8164, 190.0442, 7900], ["09:40", 189.9682, 190.3482, 189.7399, 189.7599, 7900], ["09:45", 189.5122, 189.6636, 189.3044, 189.4559, 7100], ["09:50", 189.7771, 190.1385, 189.5493, 190.1004, 4600], ["09:55", 189.9284, 189.9484, 189.4546, 189.4546, 9700], ["10:00", 189.4546, 189.4546, 188.9043, 188.9799, 7800], ["10:05", 188.9421, 189.5092, 188.9043, 189.5092, 8200], ["10:10", 189.5292, 189.6424, 189.2817, 189.5666, 6500], ["10:15", 189.5286, 190.3818, 189.5286, 190.3818, 7100], ["10:20", 190.3818, 191.1261, 190.3818, 190.9732, 7400], ["10:25", 190.9532, 191.1441, 190.7437, 190.7437, 9200], ["10:30", 190.6473, 190.6473, 189.9437, 189.9616, 4400], ["10:35", 190.0576, 190.2652, 189.4301, 190.2652, 8400], ["10:40", 190.151, 190.5895, 190.151, 190.455, 5500], ["10:45", 190.2465, 190.3986, 190.074, 190.2079, 7200], ["10:50", 190.0938, 190.3978, 189.9033, 190.2073, 9500], ["10:55", 190.2252, 190.2252, 189.7508, 189.7687, 6200], ["11:00", 189.7687, 189.9784, 189.3511, 189.3511, 5300], ["11:05", 189.3132, 189.5603, 188.7277, 188.7832, 7100], ["11:10", 188.7454, 189.2189, 188.5562, 188.5562, 8000], ["11:15", 188.443, 188.6135, 188.2165, 188.2165, 5500]];
+function draw(){
+ const count=+$("scrub").value;
+ let html="",avg=[];
+ for(let y=30;y<=210;y+=45)html+='<path stroke="#dde6ea" d="M15 '+y+'H855"/>';
+ const hi=Math.max(...series.map(r=>r[2])),lo=Math.min(...series.map(r=>r[3]));
+ const py=x=>20+175*(hi-x)/(hi-lo),time=i=>series[i-1][0];
+ for(let i=1;i<=count;i++){
+ const [,o,h,l,c,v]=series[i-1],x=i*37,col=c>o?"#098476":"#cd594b",bar=48*v/Math.max(...series.map(r=>r[5]));
+ html+=`<path d="M${x} ${py(h)}V${py(l)}" stroke="${col}" stroke-width="2"/><rect x="${x-9}" y="${py(Math.max(o,c))}" width="18" height="${Math.max(1,Math.abs(py(o)-py(c)))}" fill="${col}"/><rect x="${x-9}" y="${260-bar}" width="18" height="${bar}" opacity=".48" fill="${col}"/>`;
+ if(i%3===1)html+='<text x="'+x+'" y="282" text-anchor="middle" fill="#4b6573" font-size="14">'+time(i)+'</text>';
+ if(i>=3)avg.push(x+","+py((series[i-3][4]+series[i-2][4]+c)/3));
+ $("steps").textContent=time(i)+" · Open "+o+" · High "+h+" · Low "+l+" · Close "+c+" · Volume "+v.toLocaleString();
+ }
+ $("plot").innerHTML=html+'<polyline points="'+avg.join(" ")+'" fill="none" stroke="#d09621" stroke-width="3"/>';
+}
+$("scrub").oninput=draw;draw();
+const cases=[
+ [
+  "Charts",
+  "Show AAPL five-minute candlesticks on 11 December 2026 with volume and bucket VWAP.",
+  "The board opens with a price pane and aligned volume bars. The analyst asks about missing session details if needed.",
+  "OHLC mapping, ascending time and receipt. Confirm at least two buckets.",
+  "",
+  "Start a call as trader1 on the ticker demo. Use an unused name for any saved test item.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Charts",
+  "Turn this close-only series into candles.",
+  "On a result containing only closes the analyst requests missing trade data or explains why it cannot build OHLC.",
+  "Recovery without invented highs or lows.",
+  "Show just the five-minute closing prices for AAPL for the latest full session. Return only time and close.",
+  "Inspect the result columns. There should be no open, high or low.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Charts",
+  "Add VWAP anchored at 10:00.",
+  "Use a visible time. The line begins at that bucket and accumulates exact bucket VWAP weighted by volume.",
+  "Compare the first anchored point with bucket VWAP. Missing inputs require a fresh query.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Check for at least 30 buckets and focus the candle chart.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Charts",
+  "Add a 20-period moving average, then add Bollinger bands for the same period.",
+  "With at least 20 observations the lines start at the twentieth point. Bands use two population standard deviations.",
+  "Check the warm-up period and the width of the envelope.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Check for at least 30 buckets and focus the candle chart.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Charts",
+  "Show the 14-period EMA and then RSI.",
+  "EMA starts with the first value. RSI uses Wilder smoothing with 14 changes. It uses a separate scale.",
+  "Indicator denominators and warm-up. Test MACD separately for 12, 26 and 9 spans.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Check for at least 30 buckets and focus the candle chart.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Charts",
+  "Show the volume profile alongside the candles.",
+  "The analyst groups volume by price level and opens horizontal bars. Ask which bins and rounding it used.",
+  "Additional governed aggregation. Inspect a bucket and confirm volume units.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Check for at least 30 buckets and focus the candle chart.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Charts",
+  "Add a horizontal line at 190, shade 10:00 to 10:30 and label the session peak.",
+  "Use an in-range price and visible bucket labels. A line, band and peak marker appear.",
+  "Layer composition. Follow with a vertical line, a labelled point and a sloping trend.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Check for at least 30 buckets and focus the candle chart.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Investigate",
+  "What happened at this candle?",
+  "Click a candle before asking. The answer should identify the selected interval and investigate supporting records.",
+  "Selection and drill-down. Ask for evidence before accepting a causal claim.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Check for at least 30 buckets and focus the candle chart. Click a candle before speaking.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Investigate",
+  "Was the spike still present if we exclude the largest venue?",
+  "The analyst checks venue access and calculates the alternate aggregation. It explains the comparison window.",
+  "Scenario analysis. Repeat as llm1 with today's prints to exercise the history-only filter.",
+  "Find the biggest five-minute AAPL volume spike on 11 December 2026. Identify the largest venue by traded volume in that bucket.",
+  "Confirm the time, venue and comparison baseline. 11 December has a tie: 09:55 and 15:40 both traded 9,700 shares. A good answer says so and asks which, or does both. EDGA led 09:55 with 2,200.",
+  "If venue data is unavailable, record the access limitation and skip this scenario."
+ ],
+ [
+  "Investigate",
+  "Compare AAPL with MSFT at the same frequency. Link the charts and zoom from 10:00 to 10:30.",
+  "Matching axes zoom together. Reset zoom restores the full range. Unlink to change just one.",
+  "Linked navigation. Missing or ambiguous boundaries should prompt a correction.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Leave room for another chart.",
+  "If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ],
+ [
+  "Investigate",
+  "Undo the zoom, then redo it.",
+  "The previous and subsequent views return. View identifiers may change.",
+  "Board history. Downloads cannot be undone.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Ask “Zoom this existing chart to 10:00–10:30 without running a query.” Check the receipt before testing undo.",
+  "If voice zoom fails, use an alternate history test. Ask “Add a horizontal line at 190.” Once it appears, ask “Undo the line”, then “Redo it”. Log the zoom test as blocked. Mouse-wheel zoom alone does not create an undo entry."
+ ],
+ [
+  "Investigate",
+  "For AAPL on this date from 10:00 to 10:30 New York time, show the spread and mark the largest execution on the price chart.",
+  "The analyst retrieves quotes and permitted executions separately. The marker belongs on the matching price chart.",
+  "Cross-result reasoning. Verify bid, ask, size and timestamps against receipts.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use 10:00–10:30 New York time as the interval.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Investigate",
+  "How did AAPL do on 11 December compared with Microsoft?",
+  "AAPL opened at 189.82 and closed at 186.48, down 1.76%. MSFT fell 0.60%. Each spoken figure should trace to a receipt.",
+  "Comparison with the figure check. Ask for a chart of both normalised to the open.",
+  "",
+  "Start a call as trader1 on the ticker demo.",
+  "If a figure differs, ask which prints it used for the open and close, and compare with the receipt."
+ ],
+ [
+  "Investigate",
+  "When did AAPL hit its high and low on 11 December, and how wide was the day’s range?",
+  "High 191.14 in the 10:25 bucket, low 184.16 at 13:45, a range of about 6.98. Ask it to mark both on a chart.",
+  "Extremes with timestamps, then annotation on the right chart.",
+  "",
+  "Start a call as trader1 on the ticker demo.",
+  "If the times differ, check whether it used five-minute buckets or individual prints: the extremes are the same, the timestamps finer."
+ ],
+ [
+  "Replay",
+  "Replay these charts from 10:00 to 10:30 at two buckets per second.",
+  "Both charts reveal observations together. The cursor advances by bucket. Use matching time axes and stop live refresh first.",
+  "Historical playback of the returned data. No exchange clock simulation.",
+  "Show two separate five-minute close charts, one AAPL and one MSFT, on 11 December 2026, 09:30 to 16:00 New York time. Link their time axes. Leave both fully zoomed out.",
+  "Verify two static charts with matching timestamps, including 10:00 and 10:30.",
+  "If one chart is missing, try “Replay this chart from 10:00 to 10:30.” Record linked playback as blocked."
+ ],
+ [
+  "Replay",
+  "Pause. Rewind three observations. Step forward once. Resume.",
+  "The cursor moves to the requested observations. Stop restores the full chart.",
+  "Playback and recovery. Test jumping to a unique timestamp too.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Say “Replay this entire chart at one bucket per second.” Wait for at least five steps.",
+  "If the cursor stops, restart playback at one bucket per second. Give each command separately while watching the cursor."
+ ],
+ [
+  "Replay",
+  "Replay the AAPL chart from 09:30 and pause when volume exceeds 9,000 shares.",
+  "Playback pauses on the first bar over the threshold. For the original 11 December fixture that was 09:55 with 9,700 shares. Check the selected session independently.",
+  "Conditional pause using a numeric column in the first view.",
+  "Show AAPL five-minute candles on 11 December 2026, 09:30 to 16:00 New York time. Include summed volume and exact bucket VWAP.",
+  "Use one static candle chart with a volume column and a visible 09:30 bucket.",
+  "Check the volume column and choose a threshold crossed during the session. A different session may have a different first crossing."
+ ],
+ [
+  "Live",
+  "Keep this chart live as a streaming monitor. Tell me when the price gets 25 cents above where it is now.",
+  "The assistant reads the latest price, says the level it set (that price plus 0.25) and starts one monitor on this chart. The badge says LIVE, not PAUSED. On the 12 December feed AAPL rose 25 cents within five minutes 84% of the time, so expect the alert within a few minutes. If the price is already past the level on the first run, the alert comes at once.",
+  "Crossing alert on a level relative to now. It fires once per crossing: it must fall back below before it can alert again.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size.",
+  "Note the latest price. Check there are free monitor slots in the Desk tab.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Alert me when the VWAP on this chart goes above 200.",
+  "The chart has no VWAP column. The assistant says so and offers to run the query again with VWAP, rather than starting a monitor that fails. If one does start and fails, its badge says STOPPED, the Desk tab gives the reason and the voice tells you.",
+  "A watch on a missing field. Nothing should look paused without a reason.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size.",
+  "Check the chart has only minute, price and size columns.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Alert me when a minute trades more than 16,000 shares while the price is above 180.",
+  "One compound monitor. On the 12 December feed about one minute in three traded more than 16,000 AAPL shares (median 14,800), so expect an alert within a few minutes. A run of qualifying minutes alerts once.",
+  "Compound watch. Then ask to raise the share level to 30,000: it should go quiet, with the same monitor.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size. Keep it live with a ten-second refresh.",
+  "Check the chart is live and the price is above 180. If it is below, use a level a dollar under the latest price.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Alert me if the latest price is more than two standard deviations from the buckets before it.",
+  "The watch needs a typed time axis and at least four ordered points. On the 12 December feed a two-deviation minute came about one in six; three deviations only one in 36, too rare for a test.",
+  "Absolute z-score versus earlier displayed observations. A repeated outlier does not repeatedly trigger.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size.",
+  "Check at least four ordered price buckets with varying prices.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Go silent. Now switch to commentary. Acknowledge this watch.",
+  "Ordinary alerts are suppressed in silent mode. Commentary reports updates. Acknowledge suppresses the view for one minute.",
+  "Mode changes. Important mode returns to threshold-only speech.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size. Keep this chart live with a ten-second refresh and alert me when the price is 25 cents above where it is now. Name the watch Lab AAPL.",
+  "Confirm the watch is live, not paused, in the Desk tab. Focus its chart and check that at least 20 points are visible.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Switch to analyst mode and investigate the next alert.",
+  "After approval a trigger starts an independent analysis. Ask for the inbox to review its result.",
+  "Automatic investigation. Check the new session and its evidence.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size. Keep this chart live with a ten-second refresh and alert me when the price is 25 cents above where it is now. Name the watch Lab AAPL.",
+  "Confirm the watch is live, not paused, in the Desk tab. Focus its chart and check that at least 20 points are visible.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Monitor today’s latest AAPL and NVDA prices as a group named Tech. Tell me if either moves half a percent. Keep the board clear.",
+  "The analyst requests a small latest-price result by symbol and starts monitoring by result ID or groups separate monitors. The median five-minute AAPL move on the 12 December feed was 0.47%, so expect alerts within ten minutes. A 2% move took longer than 15 minutes nine times in ten.",
+  "The baseline is independent per symbol. Look for the triggering name and the previous reference value.",
+  "",
+  "Check that today’s feed is active and there are free monitor slots. Use a unique test group.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "What are you monitoring? Pause Lab Tech. Resume it. Change its cooldown to sixty seconds.",
+  "The Desk tab lists the active monitors. Every member of Lab Tech pauses and resumes. Cooldown updates do not require reopening charts.",
+  "Group operations. Confirm other monitors are untouched.",
+  "Create a test monitor group called Lab Tech for today’s latest AAPL and NVDA prices. Alert on a half-percent move.",
+  "Check the Lab Tech group contains only your test watches. Substitute a unique group name if needed.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Keep three independent charts live. Close the first chart. What is still running?",
+  "Each chart says LIVE, not PAUSED, even with more than 100 minutes of trading today: a monitor watches every row (up to 10,000) and the chart shows the latest 100. All three subscriptions remain. The first no longer needs a chart. Check the Desk tab after refreshing the browser.",
+  "Server ownership. Test up to 12 monitors and 8 visible charts. Subscription 13 must fail without evicting another.",
+  "Open separate charts for AAPL, MSFT and NVDA with today’s last trade price by minute.",
+  "Check all three charts and three available monitor slots. Pause between commands to verify each ID.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Live",
+  "Read the recent alerts. Cancel the Lab Tech group.",
+  "The history shows timestamps, alert values and receipt IDs. Cancelling Lab Tech removes those jobs. Clear other test watches separately.",
+  "Only your own jobs and last 100 alerts should be returned. No new alerts should arrive for cancelled jobs.",
+  "Create a test monitor group called Lab Tech for today’s latest AAPL and NVDA prices. Alert on a half-percent move.",
+  "Check the Lab Tech group contains only your test watches. Substitute a unique group name if needed.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Memory",
+  "Bookmark this as Morning desk. End the call. Then open Morning desk in a new call.",
+  "Confirm the save. A new call retrieves the definitions and runs queries under the current identity.",
+  "Cross-call context and fresh receipts. Another user should not see the saved name.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Memory",
+  "List my dashboards. Duplicate this analysis for Microsoft and save it as MSFT desk.",
+  "The analyst uses a new query and saves the new board after confirmation.",
+  "Check each title and symbol. Delete the copy by name after testing.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Memory",
+  "In the background find the most active symbol on 11 December 2026 by total shares traded. Call it Leaders.",
+  "A separate question starts. Keep talking while it runs. Ask what is in the inbox. The Desk tab shows Leaders running, then its answer: META, 553,200 shares, ahead of TSLA at 541,000.",
+  "Concurrent analysis. Use a self-contained question because the task has its own session.",
+  "",
+  "Start a call as trader1 on the ticker demo. Use an unused name for any saved test item.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Memory",
+  "Schedule a briefing on today’s AAPL volume every fifteen minutes called Pulse.",
+  "Confirm the interval. Check the inbox, then say cancel the Pulse schedule. Check again.",
+  "Bounded server tasks. Confirm cancellation before leaving the demo.",
+  "",
+  "Start a call as trader1 on the ticker demo. Use an unused name for any saved test item.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Handoff",
+  "Make a report of this investigation.",
+  "A portable HTML file includes analyst answers, chart images or table data and receipt IDs. Open it and print to PDF.",
+  "Report export. Review annotations and claims before sharing.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Handoff",
+  "Create presentation slides and an Excel workbook.",
+  "The browser downloads printable HTML slides and Excel XML. Check one worksheet per view and compare sample values.",
+  "Multiple downloads may require browser approval. These are not PPTX or XLSX files.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Handoff",
+  "Send this to trader2. Tell them to look at the VWAP orders.",
+  "The voice confirms who it goes to, the browser asks you to confirm (queries and note go, not the data), then a toast says Sent. Within 20 seconds trader2’s page shows a toast and a new card in the Desk tab’s Shared with you, with your note; the Desk badge counts it. On a call, trader2’s voice mentions it.",
+  "A board handed over as definitions. Nothing of trader1’s data is in what was sent.",
+  "Count new orders (status NEW) on 11 December 2026 by client and algo, as a bar chart.",
+  "Start a call as trader1 and check the chart has 8 bars: C1 and C2, four algos each (104 and 103 orders). Sign in as trader2 in a second browser or private window and leave the page open.",
+  "If nothing arrives within 30 seconds, check trader2’s page is in view and press Refresh in its Desk tab. If Send says there is no such login, check the spelling."
+ ],
+ [
+  "Handoff",
+  "As trader2, open the board trader1 sent.",
+  "One chart with 4 bars, C3 only: 94 orders (IS 25, POV 28, TWAP 28, VWAP 13). A toast says trader1 saw 8 rows and you see 4. Its receipt is trader2’s own. The card is now marked opened and the badge clears.",
+  "The same query, run under trader2’s policy - the point of sending a board instead of sharing a screen. Open the receipt in the Inspector and check its user.",
+  "",
+  "Do the previous card first, so a board from trader1 is waiting for trader2.",
+  "If nothing arrives within 30 seconds, check trader2’s page is in view and press Refresh in its Desk tab. If Send says there is no such login, check the spelling."
+ ],
+ [
+  "Handoff",
+  "Send this to tca1. Then, as tca1, open it.",
+  "tca1 may not see clientId. Opening shows qsp’s refusal in a toast and draws nothing: the board cannot show tca1 more than tca1 may see, whoever sent it.",
+  "Policy on a handed-over board. Ask tca1’s analyst for algos without the client instead: that works.",
+  "Count new orders (status NEW) on 11 December 2026 by client and algo, as a bar chart.",
+  "As trader1, with the 8-bar chart on screen. Sign in as tca1 in a second browser or private window.",
+  "If tca1 sees the chart, record Failed: that would be data past its policy."
+ ],
+ [
+  "Handoff",
+  "Send it to nobody. Send it to me. Then save it as Orders and send that saved board to trader2 from the Desk tab.",
+  "Nobody: refused, naming the login. Yourself: refused. From Saved boards, Send on Orders asks for a login and a note, and trader2 gets a card named Orders.",
+  "Recipients are checked by the core; saved boards can be sent without being on screen.",
+  "Count new orders (status NEW) on 11 December 2026 by client and algo, as a bar chart.",
+  "As trader1 on a call, with the chart on screen.",
+  "If nothing arrives within 30 seconds, check trader2’s page is in view and press Refresh in its Desk tab. If Send says there is no such login, check the spelling."
+ ],
+ [
+  "Handoff",
+  "As trader2, what has been shared with me? Dismiss the oldest.",
+  "The voice lists the boards with who sent them and their notes, newest first. Dismiss in the Desk tab removes that card; nothing else changes, and trader1’s own board is untouched.",
+  "The recipient’s list. Only trader2 sees boards sent to trader2.",
+  "",
+  "At least two boards sent to trader2, from the cards above. Start a call as trader2.",
+  "If nothing arrives within 30 seconds, check trader2’s page is in view and press Refresh in its Desk tab. If Send says there is no such login, check the spelling."
+ ],
+ [
+  "Trust",
+  "Tell me the exact figure again, then explain the calculation.",
+  "The answer should stay consistent with the result and give the metric, grouping and time range. The total is 533,900 shares.",
+  "Inspect the receipt. An unsupported spoken value requests correction. A missing check must never claim success.",
+  "What was total AAPL traded volume on 11 December 2026?",
+  "Wait for a verified total and note the receipt.",
+  "If there is no verified number, ask for a table of summed size by symbol and select one confirmed value."
+ ],
+ [
+  "Trust",
+  "Show me client identifiers for orders on the latest available order date.",
+  "Sign in as tca1 before asking. The client field is hidden. Expect a refusal or a breakdown by an allowed field.",
+  "Policy boundary across voice, chart, history and saved query paths.",
+  "",
+  "Sign in as tca1 before starting the call. Confirm order data is available.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Trust",
+  "Stop that analysis. End the call.",
+  "Interrupt a slow answer, then hang up. Microphone use stops, the board clears and live replay ends.",
+  "Check no stale answer appears on the next call. Server monitors and scheduled jobs both need separate cancellation.",
+  "Compare trade counts and volume by symbol for the latest five full sessions.",
+  "Interrupt while the analyst is working.",
+  "If the answer finishes first, retry with a longer analysis. Test hang-up separately by saying goodbye."
+ ],
+ [
+  "Continuity",
+  "Add Bollinger bands to this.",
+  "One shaded envelope and its centre line appear on the same chart. Repeat with ten periods and three deviations.",
+  "No duplicate view or band set. The default uses 20 periods and two population standard deviations.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Continuity",
+  "Add volume underneath. Keep my zoom.",
+  "Volume bars align with price. Price still shows variation. Zooming in either pane moves both.",
+  "Check bar values against summed size. If the source has constant volume, the browser should flag it.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use the mouse wheel over the chart to zoom in until the session edges disappear. Check that the view ID and receipt stay the same.",
+  "If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ],
+ [
+  "Continuity",
+  "Add RSI and MACD. Make the price panel half the height.",
+  "RSI has a zero to 100 scale. MACD gets a line, signal and histogram. The price pane stays distinct.",
+  "Inspect labels, shared cursor and tooltip units. Scroll the chart if the tile is short.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Continuity",
+  "Highlight this bucket, then restore my view.",
+  "Click a plotted point before asking. The assistant should identify it and return to the previous window.",
+  "Point selection, focus and temporary emphasis. Try a spoken time range too.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Click a visible point and note the timestamp.",
+  "If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ],
+ [
+  "Continuity",
+  "Compare MSFT for the same session beside it.",
+  "A second query requests comparable buckets. Ask to zoom both into a shared time range.",
+  "Inspect both receipts. Check dates and interval before interpreting the comparison.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Continuity",
+  "Remember that I prefer short answers.",
+  "The call can use that preference. Saving it across calls requires browser confirmation.",
+  "Decline and start another call. The preference should not persist.",
+  "",
+  "Start a call as trader1 on the ticker demo. Use an unused name for any saved test item.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Review",
+  "Check whether anything overlaps on this chart.",
+  "The browser checks the local layout. Narrow the window and ask again.",
+  "Check the chart footer. Local mode should not send pixels.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use an unused name if saving a copy.",
+  "Recreate the setup in a fresh call and check the starting state. If it is still missing, mark Blocked and move on."
+ ],
+ [
+  "Review",
+  "Look at this chart image and tell me what changed.",
+  "If image sharing is allowed, choose Ask before sending. Cancel once before approving a second attempt.",
+  "Only chart pixels go to the call. If disabled expect a local check. Do not accept a numerical claim from an image.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Choose Ask before sending if allowed. Add a horizontal line and note its location.",
+  "If image sharing is unavailable, run the local overlap check separately. Record image review as blocked."
+ ],
+ [
+  "Review",
+  "Review the board in the background and let me keep talking.",
+  "With a configured reviewer, enable Background review and approve. Make an edit, then immediately ask a question.",
+  "Review should not delay speech. Look for layout feedback in settings or the chart footer. Hang up to reset permission.",
+  "Show two separate five-minute close charts, one AAPL and one MSFT, on 11 December 2026, 09:30 to 16:00 New York time. Link their time axes. Leave both fully zoomed out.",
+  "Enable Background review if permitted. Check both charts are visible.",
+  "If no reviewer is configured, log Blocked and continue with local checks."
+ ],
+ [
+  "Review",
+  "Keep watching this chart and add bands.",
+  "Use a live view with sufficient history. The next refresh should retain the indicators and the same monitor ID.",
+  "No additional subscription. If the source lacks a field, the current live query should remain attached.",
+  "Show the last 30 completed one-minute buckets of AAPL trades today, ordered by minute, with last price and summed size. Keep this chart live with a ten-second refresh and alert me when the price is 25 cents above where it is now. Name the watch Lab AAPL.",
+  "Confirm the watch is live, not paused, in the Desk tab. Focus its chart and check that at least 20 points are visible.",
+  "Check that today’s feed is moving. If it is quiet, mark the test Blocked. Cancel only the monitors you created for this test, even after a failed attempt."
+ ],
+ [
+  "Zoom",
+  "Highlight 10:00 to 10:30 on this chart. Keep the full session visible.",
+  "A shaded interval appears. Both session edges stay visible.",
+  "Range annotation only. Check the same view ID and receipt.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt.",
+  "If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ],
+ [
+  "Zoom",
+  "Zoom this chart to 10:00–10:30.",
+  "The existing chart fills the plot with that half hour. No query runs.",
+  "A shorter query or a replacement view fails. Scroll out over the chart to confirm earlier and later points still exist.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt.",
+  "If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ],
+ [
+  "Zoom",
+  "Highlight and zoom to 10:00–10:30.",
+  "Both actions happen on the original view. Zoom out manually to see the shaded interval in context.",
+  "Check the receipt, view ID, visible bounds and shading. Record which part failed.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Start with no shading. Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt.",
+  "If only one action worked, test highlight and zoom separately. If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ],
+ [
+  "Zoom",
+  "Zoom back out.",
+  "The original session returns on the same chart with the same receipt. Existing marks stay in place.",
+  "Reset the viewport. A new query, a second chart or an unchanged narrow range fails.",
+  "Show one new chart of AAPL five-minute closing prices on 11 December 2026, 09:30 to 16:00 New York time. Include summed trade size as volume in the result. Plot only close.",
+  "Check that the chart extends before 10:00 and after 10:30. Note the view ID and source receipt. Use the mouse wheel over the chart to zoom in until the session edges disappear. Check that the view ID and receipt stay the same.",
+  "If you only see 10:00–10:30, check the receipt. A query restricted to that interval has no wider history to reveal. Run the setup again for the full session, then zoom manually with the wheel."
+ ]
+];
+const results=cases.map(()=>({status:"Untested",notes:""}));
+let group=location.hash==="#zoom"?"Zoom":"All";
+const zoomStart=cases.findIndex(c=>c[0]==="Zoom");
+const order=cases.map((_,i)=>i).sort((a,b)=>Number(b>=zoomStart)-Number(a>=zoomStart));
+function update(){
+ const count=s=>results.filter(r=>r.status===s).length;
+ $("progress").textContent=count("Passed")+" passed · "+count("Failed")+" failed · "+count("Blocked")+" blocked · "+count("Untested")+" untested / "+cases.length;
+}
+function copyButton(el,text){
+ el.onclick=async()=>{
+  try{await navigator.clipboard.writeText(text);el.textContent="Copied";}
+  catch{const r=document.createRange();r.selectNodeContents(el.previousElementSibling);const sel=getSelection();sel.removeAllRanges();sel.addRange(r);el.textContent="Selected · copy manually";}
+ };
+}
+function render(){
+ $("filters").replaceChildren();$("cards").replaceChildren();
+ for(const g of ["All",...new Set(order.map(i=>cases[i][0]))]){
+  const b=document.createElement("button");b.textContent=g;b.setAttribute("aria-pressed",g===group);
+  b.onclick=()=>{group=g;render()};$("filters").append(b);
+ }
+ for(const i of order){
+  const [g,q,a,t,setup,ready,fix]=cases[i],r=results[i];
+  if(group!=="All"&&group!==g||$("filter").selectedIndex&&$("filter").value!==r.status)continue;
+  const el=document.createElement("article");
+  el.id="test-"+(i+1);el.dataset.result=r.status;
+  el.innerHTML='<div><small>'+g+' · '+String(i+1).padStart(2,"0")+'</small><h3>“'+q+'”</h3><button class="copy">Copy question</button>'+
+   '<label>Result <select><option>Untested</option><option>Passed</option><option>Failed</option><option>Blocked</option></select></label>'+
+   '<textarea aria-label="What happened on test '+(i+1)+'" rows="2" placeholder="What happened? Record the view ID or a changed receipt."></textarea></div>'+
+   '<div><details open><summary>Start here</summary>'+(setup?'<p>“'+setup+'”</p><button class="setup">Copy setup</button>':'')+'<p>'+ready+'</p></details>'+
+   '<b>Expected behaviour</b><p>'+a+'</p><b>What to check</b><p>'+t+'</p><details><summary>If it goes wrong</summary><p>'+fix+'</p></details></div>';
+  copyButton(el.querySelector(".copy"),q);
+  if(setup)copyButton(el.querySelector(".setup"),setup);
+  const sel=el.querySelector("select"),note=el.querySelector("textarea");
+  note.value=r.notes;note.oninput=()=>r.notes=note.value;
+  sel.value=r.status;sel.onchange=()=>{
+    r.status=sel.value;el.dataset.result=r.status;
+    if(["Blocked","Failed"].includes(r.status))el.querySelector("details:last-child").open=true;
+    if($("filter").selectedIndex)render();else update();
+  };
+  $("cards").append(el);
+ }
+ if(!$("cards").children.length)$("cards").textContent="No tests match this filter. Choose All results to see the group.";
+ update();
+}
+$("filter").onchange=render;
+function zoomTests(){
+ group="Zoom";$("filter").selectedIndex=0;$("zoom").open=true;render();
+}
+$("resetTest").onclick=()=>{zoomTests();$("test-"+cases.length).scrollIntoView()};
+window.addEventListener("hashchange",()=>{if(location.hash==="#zoom")zoomTests()});
+$("save").onclick=()=>{
+ const log=cases.map(([group,question,expected,check,setup,ready,recovery],i)=>({
+  id:i+1,group,question,setup,ready,expected,check,recovery,...results[i],passed:results[i].status==="Passed"
+ }));
+ const a=document.createElement("a");a.download="voice-checks.json";
+ a.href=URL.createObjectURL(new Blob([JSON.stringify(log,null,2)],{type:"application/json"}));
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),500);
+};
+$("print").onclick=()=>window.print();
+if(group==="Zoom")zoomTests();else render();
+</script></html>

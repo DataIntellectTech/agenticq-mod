@@ -1,0 +1,341 @@
+action,ms,bytes,lang,code,repeat,minver,comment
+before,0,0,q,agq:use`di.agenticq,1,,load the module
+before,0,0,q,qsp:use`di.qsp,1,,and qsp
+before,0,0,q,fix:use`di.agenticq.fix;chk:use`di.agenticq.check;learn:use`di.agenticq.learn;work:use`di.agenticq.work;ipc:use`di.agenticq.ipc;st:use`di.agenticq.store;back:use`di.agenticq.backend,1,,its parts
+before,0,0,q,"system""l "",.Q.m.mp[`di.agenticq],""/test.q""",1,,"fixtures: the equities example, and helpers"
+comment,0,0,q,,1,,init
+true,0,0,q,".t.err[(agq.open;`quant1;`ipc;`);""agenticq: call init first""]",1,,nothing works before init
+true,0,0,q,".t.err[(agq.init;()!());""agenticq: init needs backend, store""]",1,,init needs a backend and a store
+true,0,0,q,".t.err[(agq.init;`backend`store`config!(.t.bk .t.q1;.t.dir;([nosuch:1])));""agenticq: unknown setting: nosuch""]",1,,...and refuses a setting it does not know: a typo must not pass
+true,0,0,q,".t.err[(agq.init;`backend`store!(([mode:`local;policy:1 2]);.t.dir));""agenticq: a backend needs port, login""]",1,,the backend is a qsp server: its port and gateway login
+run,0,0,q,.t.init[([autofixclients:enlist`auto])],1,,
+true,0,0,q,".t.eq[agq.version;""0.1.0""]",1,,the version
+comment,0,0,q,,1,,sessions and turns
+run,0,0,q,S:agq.open[`quant1;`ipc;`test],1,,
+true,0,0,q,-2h=type S,1,,a session is a guid
+true,0,0,q,".t.eq[agq.ask[S;""how many NVDA trades on 2026.10.09?""];1]",1,,a question is a turn
+true,0,0,q,".t.eq[agq.ask[S;""and by sym?""];2]",1,,...the next one the next
+true,0,0,q,".t.err[(agq.query;first -1?0Ng;""select from trades"";()!());""agenticq: no session*""]",1,,a session that does not exist
+true,0,0,q,".t.eq[exec question from .t.rows`turns where session=S;(""how many NVDA trades on 2026.10.09?"";""and by sym?"")]",1,,the store keeps the questions
+comment,0,0,q,,1,,query: a result and its receipt
+run,0,0,q,"R:.t.ok agq.query[S;""select n:count sym by sym from trades where date=2026.10.09"";()!()]",1,,
+true,0,0,q,.t.eq[R`status;`ok],1,,it runs
+true,0,0,q,.t.eq[R`rows;12],1,,with its full row count
+true,0,0,q,.t.eq[R[`receipt]`user`session`turn;(`quant1;S;2)],1,,"a receipt naming the user, the session and the turn"
+true,0,0,q,".t.eq[R[`receipt;`resulthash];raze string -33!-8!qsp.run[.t.P;`quant1;""select n:count sym by sym from trades where date=2026.10.09""]]",1,,...whose hash is the result's
+true,0,0,q,".t.eq[first each ((.t.qh[.t.q1;`compliance1]""select session,turn,question,client from auditlog where receipt=\""G\""$\"""",string[R[`receipt;`id]],""\""""))`session`turn`question`client;(S;2;""and by sym?"";`ipc)]",1,,qsp's audit log records the question it was asked for
+run,0,0,q,"R2:.t.ok agq.query[S;""select date,sym,price from trades where date=2026.10.09"";()!()]",1,,
+true,0,0,q,.t.eq[(count R2`result;R2`truncated);(100;1b)],1,,a long result is capped at rowcap...
+true,0,0,q,R2[`rows]>100,1,,...and says how many rows there were
+comment,0,0,q,,1,,refusals: fixes qsp has already allowed
+run,0,0,q,"F1:.t.refused agq.query[S;""select n:count sym from select sym,f:asize1 from depth where date=2026.10.08, sym=`NVDA where f>100"";()!()]",1,,
+true,0,0,q,.t.eq[F1`code`kind;`nesting.stray`shape],1,,a where after a nested select's last constraint
+true,0,0,q,".t.eq[F1[`fixes;0;`query];""select n:count sym from (select sym, f:asize1 from depth where date=2026.10.08, sym=`NVDA) where f>100""]",1,,...is offered the parenthesised query
+true,0,0,q,first qsp.validate[.t.P;`quant1;F1[`fixes;0;`query]],1,,...which qsp allows
+true,0,0,q,.t.eq[(.t.ok agq.query[S;F1[`fixes;0;`query];()!()])`status;`ok],1,,...and which runs
+true,0,0,q,(::)~F1`repeat,1,,"the first time, no repeat"
+true,0,0,q,".t.eq[(.t.refused agq.query[S;""select n:count sym from select sym,f:asize1 from depth where date=2026.10.08, sym=`NVDA where f>100"";()!()])[`repeat;`code];`nesting.stray]",1,,"sent again, it says so"
+run,0,0,q,"F2:.t.refused agq.query[S;""select m:avg px from (select px:asize1*ask1 from depth where date=2026.10.08, sym=`NVDA)"";()!()]",1,,
+true,0,0,q,.t.eq[F2`code;`columns.shadowed],1,,an alias shadowed by a name on the server
+true,0,0,q,".t.eq[F2[`fixes;0;`query];""select m:avg px_ from (select px_:asize1*ask1 from depth where date=2026.10.08, sym=`NVDA)""]",1,,"...is renamed, at its definition and every read"
+run,0,0,q,"F3:.t.refused agq.query[S;""select a:avg w from (select sym from (select sym,w:asize1 from depth where date=2026.10.08, sym=`NVDA))"";()!()]",1,,
+true,0,0,q,.t.eq[F3`code;`columns.notinscope],1,,a column computed and lost on the way out
+true,0,0,q,.t.eq[(.t.ok agq.query[S;F3[`fixes;0;`query];()!()])`status;`ok],1,,"...is carried out, and the fix runs"
+run,0,0,q,"F4:.t.ok agq.query[S;""exec first price from trades where date=2026.10.08, sym=`NVDA"";()!()]",1,,
+true,0,0,q,.t.eq[F4`status;`ok],1,,"exec on a partitioned table, q's nyi, runs..."
+true,0,0,q,.t.eq[F4[`applied;0;`code];`q.nyi],1,,"...read through a plain select first, for every client (alwaysfix)"
+comment,0,0,q,,1,,at: where q's own error is
+run,0,0,q,"L1:.t.ok agq.query[S;""select x:avg price, y:size+sym by sym from trades where date=2026.10.08"";()!()]",1,,
+true,0,0,q,.t.eq[L1`code;`q.type],1,,q's type...
+true,0,0,q,"L1[`at] like ""'type in column y: size+sym\n*\n                    ^""",1,,"...is in column y, with a caret under it"
+comment,0,0,q,,1,,scripts: named steps
+run,0,0,q,"QS:exec count i from (agq.storerows`queries) where status=`ok; SC:.t.ok agq.query[S;""r1:select vwap:size wavg price by sym from trades where date=2026.10.08\nr2:select n:count sym by sym from trades where date=2026.10.08\nr1 lj r2"";()!()]",1,,
+true,0,0,q,.t.eq[(SC`status;SC`rows;SC[`steps;`step]);(`ok;12;`r1`r2)],1,,"the last line runs, the steps named in it"
+true,0,0,q,.t.eq[(exec count i from (agq.storerows`queries) where status=`ok)-QS;1],1,,"...once: the steps are evaluated inside it, not each on its own first"
+true,0,0,q,".t.eq[SC`rewritten;""(select vwap:size wavg price by sym from trades where date=2026.10.08) lj (select n:count sym by sym from trades where date=2026.10.08)""]",1,,...the last with each step's query in place of its name
+true,0,0,q,".t.eq[(.t.ok agq.query[S;""a:select v:sum size by sym from trades where date=2026.10.08; b:select from a where v>0; select n:count sym from b"";()!()])`rows;1]",1,,steps separated by ;
+run,0,0,q,"SF:.t.ok agq.query[S;""a:select w:size+sym by sym from trades where date=2026.10.08; select from a"";()!()]",1,,
+true,0,0,q,".t.eq[(SF`step;SF`line;SF`statement;SF`code);(`a;1;""a:select w:size+sym by sym from trades where date=2026.10.08"";`q.type)]",1,,"a step that fails says which: its name, its line and the statement as written"
+run,0,0,q,"SL:.t.ok agq.query[S;""a:select v:sum size by sym from trades where date=2026.10.08\nb:select n:count sym by sym,side from trades where date=2026.10.08\na lj b"";()!()]",1,,
+true,0,0,q,".t.eq[(SL`step;SL`line;SL`statement;SL[`steps;`step]);(`final;3;""a lj b"";`a`b)]",1,,"...the last line too, unnamed, with the steps before it that ran"
+true,0,0,q,".t.eq[(SL`code;SL`kind;SL`subject);(`q.name;`runtime;""side"")]",1,,"...and a join key its left table lacks is a name q could not find: runtime, to fix, never permission"
+run,0,0,q,"SE:.t.ok agq.query[S;""r1:select v:sum size by sym from trades where date=2026.10.08;\nr2:select n:count sym by sym from trades where date=2026.10.08;\n\nr1 lj r2"";()!()]",1,,
+true,0,0,q,.t.eq[(SE`status;SE[`steps;`step]);(`ok;`r1`r2)],1,,a line ending in ; and blank lines between steps leave no empty statements
+run,0,0,q,"QK:exec count i from (agq.storerows`queries) where status=`ok; SV:.t.ok agq.query[S;""a:select v:sum size by sym from trades where date=2026.10.08; b:select n:count sym by sym from trades where date=2026.10.08; c:select nosuch from a; c lj b"";()!()]",1,,
+true,0,0,q,.t.eq[(SV`step;SV`line;count SV`steps;SV`code;`checked in key SV);(`c;3;0;`columns.unknown;1b)],1,,"every step is checked before any runs: the first refused is answered, its step and line named"
+true,0,0,q,.t.eq[exec count i from (agq.storerows`queries) where status=`ok;QK],1,,...and nothing ran: the steps before it are not evaluated
+true,0,0,q,"not first agq.query[S;""price:select from trades where date=2026.10.08; select from price"";()!()]",1,,a step may not be named for a column
+true,0,0,q,"(last agq.query[S;""sv:select v:sum size by sym from trades where date=2026.10.08; select from sv"";()!()])[`reason] like ""*q keyword or function: sv*""",1,,...nor for a q keyword or function: a step sv would turn every later x sv y into x (its query) y
+true,0,0,q,".t.eq[(.t.ok agq.query[S;""select n:count sym\n  by sym from trades where date=2026.10.08"";()!()])`rows;12]",1,,a query over two lines is one query
+comment,0,0,q,,1,,dry run: checked and sized, nothing run
+run,0,0,q,"QN:count agq.storerows`queries; D1:.t.ok agq.dryrun[S;""r1:select vwap:size wavg price by sym from trades where date=2026.10.08\nr2:select n:count sym by sym from trades where date=2026.10.08\nr1 lj r2""]",1,,
+true,0,0,q,".t.eq[(D1`ok;D1[`steps;`step];D1[`steps;`allowed]);(1b;`r1`r2`final;111b)]",1,,"every step checked, by name"
+true,0,0,q,"all (D1[`steps;`estimate]@\:`verdict) in `fits`large",1,,...and sized against the limits
+true,0,0,q,"D1[`steps;0;`estimate;`rows]>=12",1,,"...with the rows each would return (a bound, for a grouped select)"
+true,0,0,q,".t.eq[count agq.storerows`queries;QN]",1,,...and nothing run or recorded
+run,0,0,q,"D2:.t.ok agq.dryrun[S;""a:select v:sum size by sym from trades where date=2026.10.08\nb:select n:count sym from select sym,f:asize1 from depth where date=2026.10.08, sym=`NVDA where f>100\nb""]",1,,
+true,0,0,q,".t.eq[(D2`ok;D2[`refused;`code];D2[`refused;`step];D2[`refused;`line]);(0b;`nesting.stray;`b;2)]",1,,a refused step is named
+true,0,0,q,"(0<count D2[`refused;`fixes])and (D2[`refused;`fixes;0;`script] like ""a:select v:*"")and D2[`refused;`fixes;0;`script] like ""*b:select n:count sym from (select*""",1,,"...with fixes qsp allows, each as the whole script with that step replaced"
+true,0,0,q,".t.eq[(.t.ok agq.query[S;D2[`refused;`fixes;0;`script];()!()])`status;`ok]",1,,...which runs
+true,0,0,q,".t.eq[((.t.ok agq.dryrun[S;""sv:select v:sum size by sym from trades where date=2026.10.08\nselect from sv""])`refused)`code;`script.name]",1,,a step named for a q function is refused before anything is checked
+true,0,0,q,".t.eq[(.t.ok agq.dryrun[S;""select n:count i by sym from trades where date=2026.10.08""])[`steps;`step];enlist`final]",1,,one query is one step
+true,0,0,q,".t.eq[((.t.ok agq.dryrun[S;""a1:select v:sum size by sym from trades where date=2026.10.08\nselect a1:avg v from a1""])`refused)`code;`script.name]",1,,"a column named for a step is refused: the step's name would stand for its query"
+run,0,0,q,"D3:.t.ok agq.dryrun[S;""a:select sym,f:size from trades where date=2026.10.08\nb:select n:count sym from select sym,f from a where f>0 where f>1\nc:select from b\nselect from c""]",1,,
+true,0,0,q,".t.eq[(D3[`refused;`step];D3[`steps;`code]);(`b;``nesting.stray`blocked`blocked)]",1,,"steps that only build on the refused one are blocked, not refused again"
+comment,0,0,q,,1,,from a real session: the fixes a browser chat run needed
+run,0,0,q,"F8:.t.refused agq.query[S;""select from select absMove:max abs close-open by sym from select open:first price, close:last price by date, sym from trades where date within 2026.10.05 2026.10.08 where absMove=max absMove"";()!()]",1,,
+true,0,0,q,.t.eq[F8`code;`nesting.stray],1,,a where after three nested selects
+true,0,0,q,".t.eq[F8[`fixes;`query];enlist ""select from (select absMove:max (abs (close-open)) by sym from (select open:first price, close:last price by date, sym from trades where date within 2026.10.05 2026.10.08)) where absMove=(max absMove)""]",1,,"...belongs to the outermost: the inner placement is offered too, and qsp refuses it, so it is dropped"
+true,0,0,q,".t.eq[(.t.ok agq.query[agq.open[`quant1;`auto;`];""select from select absMove:max abs close-open by sym from select open:first price, close:last price by date, sym from trades where date within 2026.10.05 2026.10.08 where absMove=max absMove"";enlist[`autofix]!enlist 1b])`status;`ok]",1,,"...and with one fix allowed, autofix applies it"
+run,0,0,q,"F9:.t.refused agq.query[S;""select date, open, close, move:close-open by date from (select open:first price, close:last price by date, sym from trades where date within 2026.10.05 2026.10.08, sym=`META)"";()!()]",1,,
+true,0,0,q,".t.eq[F9[`fixes;0;`query];""select open, close, move:close-open by date from (select open:first price, close:last price by date, sym from trades where date within 2026.10.05 2026.10.08, sym=`META)""]",1,,a column in both the select and the by: dropped from the select
+run,0,0,q,"F10:.t.refused agq.query[S;""select[1;>;n] from select n:count sym by sym from (select sym from trades where date=2026.10.08)"";()!()]",1,,
+true,0,0,q,".t.eq[F10[`fixes;0;`query];""select[1;>n] from select n:count sym by sym from (select sym from trades where date=2026.10.08)""]",1,,select[n;>;col] written select[n;>col]
+true,0,0,q,".t.eq[(chk.numbers ""it moved 2.06 between 2026-10-05 and 2026-10-08; receipts ff327d7d-85d8-a2e9-9115-3b3ac89efe95 and dc7e9461-a0fa-af8d-d734-d2c306920ec1; a range 5-10"")`text;(""2.06"";enlist ""5"";""10"")]",1,,"check reads no number out of a receipt id or ISO date, and a range as two"
+comment,0,0,q,,1,,never a way round a refusal of access
+run,0,0,q,"F6:.t.refused agq.query[S;""select account from trades where date=2026.10.08"";()!()]",1,,
+true,0,0,q,.t.eq[(F6`kind;count F6`fixes);(`permission;0)],1,,a hidden column gets no fix
+true,0,0,q,"all {[q] 0=count (.t.ok agq.query[S;q;()!()])`fixes} each (""select account from trades where date=2026.10.08"";""select from accounts"";""select x:system \""ls\"" from trades where date=2026.10.08"";""select from auditlog"";""select account from (select account from trades where date=2026.10.08)"")",1,,no permission refusal gets one
+true,0,0,q,"`price in (.t.refused agq.query[S;""select pricee from trades where date=2026.10.08"";()!()])`didyoumean",1,,a misspelt column: the one meant
+true,0,0,q,"not `account in (.t.refused agq.query[S;""select acount from trades where date=2026.10.08"";()!()])`didyoumean",1,,...but never a hidden one
+true,0,0,q,"`depth in (.t.refused agq.query[S;""select bid1 from trades where date=2026.10.08"";()!()])`tableswith",1,,a column of another table: the tables that have it
+true,0,0,q,"not `bid1 in (.t.refused agq.query[S;""select bid1 from trades where date=2026.10.08"";()!()])`didyoumean",1,,...and never the refused name itself
+comment,0,0,q,,1,,autofix: only for a client allowed it
+run,0,0,q,SA:agq.open[`quant1;`auto;`test],1,,
+run,0,0,q,"A1:.t.ok agq.query[SA;""select n:count sym from select sym,f:asize1 from depth where date=2026.10.08, sym=`NVDA where f>100"";enlist[`autofix]!enlist 1b]",1,,
+true,0,0,q,.t.eq[A1`status;`ok],1,,"the fix is applied, and runs"
+true,0,0,q,.t.eq[A1[`applied;0;`code];`nesting.stray],1,,...saying what was applied
+true,0,0,q,".t.eq[A1[`receipt]`original`fixes;(""select n:count sym from select sym,f:asize1 from depth where date=2026.10.08, sym=`NVDA where f>100"";enlist`nesting.stray)]",1,,...and the receipt records what was written and what was fixed
+true,0,0,q,".t.eq[(.t.ok agq.query[S;""select n:count sym from select sym,f:asize1 from depth where date=2026.10.08, sym=`NVDA where f>100"";enlist[`autofix]!enlist 1b])`status;`refused]",1,,a client not in autofixclients is only offered the fix
+comment,0,0,q,,1,,plan
+run,0,0,q,PL:.t.ok agq.plan[S;`tables`dates`syms!((enlist`depth)!enlist `ask1`asize1;2026.10.12;enlist`NVDA)],1,,
+true,0,0,q,not PL`answerable,1,,a date outside what the user can see
+true,0,0,q,`outsidedates in PL[`verdicts;`verdict],1,,...says so
+run,0,0,q,PL2:.t.ok agq.plan[S;`tables`dates!((enlist`trades)!enlist `price`account;2026.10.08)],1,,
+true,0,0,q,any (PL2[`verdicts;`need]=`trades.account)&PL2[`verdicts;`verdict]=`notgranted,1,,a column the user is not granted
+run,0,0,q,PL3:.t.ok agq.plan[S;`tables`dates`syms!((enlist`trades)!enlist enlist`price;2026.10.08;`ZZZZ)],1,,
+true,0,0,q,`nodata in PL3[`verdicts;`verdict],1,,a symbol with no rows the user can see
+run,0,0,q,PL4:.t.ok agq.plan[S;`tables`dates!((enlist`trades)!enlist `price`size;2026.10.08)],1,,
+true,0,0,q,PL4`answerable,1,,what can be answered
+true,0,0,q,.t.eq[PL4[`estimate;`verdict];`fits],1,,...with an estimate of reading it
+true,0,0,q,`vwap in PL4[`terms;`term],1,,...and the terms that fit
+true,0,0,q,`plan in exec status from .t.rows`queries,1,,a plan is recorded
+comment,0,0,q,,1,,workspaces
+run,0,0,q,"W:.t.ok agq.saveresult[S;R[`receipt;`id];""bysym"";`csv`json]",1,,
+true,0,0,q,".t.eq[W`files;(""bysym.qdat"";""bysym.csv"";""bysym.json"";""bysym.receipt.json"")]",1,,"a result saved as q, and as csv and json, with its receipt"
+true,0,0,q,".t.eq[raze string -33!-8!get hsym`$.t.dir,""/ws/quant1/bysym.qdat"";R[`receipt;`resulthash]]",1,,the q copy is the result the receipt describes
+true,0,0,q,"all (""bysym.qdat"";""bysym.csv"") in (agq.files[S;::])`name",1,,files lists them
+true,0,0,q,".t.eq[(agq.read[S;""bysym"";5])`rows;12]",1,,read gives a saved result back
+run,0,0,q,SN:agq.open[`sales_na;`ipc;`],1,,
+run,0,0,q,"RN:.t.ok agq.query[SN;""select n:count sym by sym from trades where date=2026.10.09"";()!()]",1,,
+true,0,0,q,".t.eq[(agq.saveresult[SN;RN[`receipt;`id];""x"";`symbol$()])[1;`code];`export.denied]",1,,a user outside exportgroup may not save
+true,0,0,q,".t.eq[(agq.saveresult[S;R[`receipt;`id];""../x"";`symbol$()])[1;`code];`workspace.refused]",1,,a name that climbs out is refused
+true,0,0,q,".t.err[(agq.read[S;;5];""../../etc/passwd"");""agenticq: *""]",1,,...and so is a path
+run,0,0,q,"agq.folder[S;""reports""]",1,,
+run,0,0,q,".t.ok agq.saveresult[S;R[`receipt;`id];""bysym2"";`symbol$()]",1,,
+true,0,0,q,"""bysym2.qdat"" in (agq.files[S;""reports""])`name",1,,a session saves into its folder
+run,0,0,q,"agq.remove[S;""reports/bysym2.qdat""]",1,,
+true,0,0,q,"not ""bysym2.qdat"" in (agq.files[S;""reports""])`name",1,,remove deletes a file
+true,0,0,q,all `save`read`delete in exec action from .t.rows`files,1,,every workspace action is recorded
+comment,0,0,q,,1,,"check: every number in an answer, in a result it cites"
+run,0,0,q,N:exec first n from R[`result] where sym=`NVDA,1,,
+run,0,0,q,"C1:.t.ok agq.check[S;""There were "",string[N],"" NVDA trades across 12 symbols on 2026.10.09 at 10:30, not 777."";enlist R[`receipt;`id]]",1,,
+true,0,0,q,.t.eq[C1[`numbers;`verdict];`matched`matched`unsupported],1,,"matched, matched, and one the results do not hold - dates and times left out"
+true,0,0,q,.t.eq[C1[`summary;`traced];2%3],1,,the share traced
+run,0,0,q,S2:agq.open[`quant1;`ipc;`],1,,
+true,0,0,q,".t.eq[(.t.ok agq.check[S2;""there were "",string[N];enlist R[`receipt;`id]])[`numbers;`verdict];enlist `matched]",1,,another session of the user's checks against qsp's receipt
+true,0,0,q,".t.eq[(.t.ok agq.check[SN;""there were "",string[N];enlist R[`receipt;`id]])`unread;enlist R[`receipt;`id]]",1,,...but another user cannot use the receipt
+true,0,0,q,".t.eq[(chk.numbers ""On 2026.10.09 at 10:30, gpt-5.4 saw 1,234.5 trades, 3.2% of them and 8k shares; A7 is a name."")`text;(""1,234.5"";""3.2"";enlist ""8"")]",1,,"numbers: dates, times, versions and names left out"
+true,0,0,q,".t.eq[(chk.numbers ""1,234.5 and 3.2% and 8k and 4 bps"")`unit;`none`pct`k`bps]",1,,...and their units
+true,0,0,q,".t.eq[(chk.numbers ""Across 24\342\200\22325 Nov 2026 and on Nov 24, 2026, C1 had 104,419 fills; 5 may differ"")`text;(""104,419"";enlist ""5"")]",1,,...dates written with a month left out too
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""104,419 fills, $7.632bn"";(2?0Ng)!(1864 134730800f;102555 7497426000f)])`verdict;`derived`derived]",1,,a sum of two results' values is derived
+run,0,0,q,".t.fs:agq.open[`quant1;`ipc;`]; agq.ask[.t.fs;""correlation on 2026.10.07""]; agq.ask[.t.fs;""biggest move between 2026.10.05 and 2026.10.08?""]",1,,
+true,0,0,q,.t.eq[(agq.sess .t.fs)`focusdates;2026.10.05 2026.10.08],1,,"a question that names its dates becomes the session's focus: a follow-up drills into these, not an earlier topic's"
+run,0,0,q,"agq.ask[.t.fs;""was that the whole sector?""]",1,,
+true,0,0,q,.t.eq[(agq.sess .t.fs)`focusdates;2026.10.05 2026.10.08],1,,...and one that names none leaves it
+true,0,0,q,".t.eq[(chk.numbers ""ranked by 100 \303\227 (close / previous close - 1), slippage (avgPx - arrivalPx) / arrivalPx \303\227 10,000: INTC fell 12.12%, 30.65 to 26.935, a -2 move"")`text;(""12.12"";""30.65"";""26.935"";""-2"")]",1,,constants of a formula written out are not figures; signed and plain figures still are
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""more than 100,000 fills and over $7bn, but $7.962bn"";(2?0Ng)!(1864 134730800f;106942 7826517000f)])`verdict;`derived`derived`unsupported]",1,,a bound is derived when a value is past it; a sum misrounded is not
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""half: 0.5"";(enlist first -1?0Ng)!enlist 10 20f])`verdict;enlist`derived]",1,,one step of arithmetic is derived
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""987.65 and 165.5"";(enlist first -1?0Ng)!enlist 120 0 45.5 0n 0w])`verdict;`unsupported`derived]",1,,"a zero, a null or an infinity in a result matches nothing: x%0 is not a licence for any figure"
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""1.97 bps or 100.00%"";(enlist first -1?0Ng)!enlist 1.971297 1f])`verdict;`matched`matched]",1,,rounding to the printed precision; a fraction as a percentage
+true,0,0,q,".t.eq[(chk.numbers ""out 18 hours 51 minutes, or 18.9 hrs, 2 days"")`unit;`hrs`mins`hrs`days]",1,,durations and their units
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""out 18 hours 51 minutes, or 18.9 hours, the shortest 44 hours"";(enlist first -1?0Ng)!enlist chk.valuesof ([] d:0D18:51 0D02:10)])`verdict;`matched`matched`matched`unsupported]",1,,"a timespan matches a duration said in hours and minutes, or in hours; 44 hours is none of them"
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""about 18.9 hours, 1,131 minutes"";(enlist first -1?0Ng)!enlist 1131 60f])`verdict;`matched`matched]",1,,a duration held in minutes matches one said in hours
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""out for 2 days, the last 90 seconds"";(enlist first -1?0Ng)!enlist chk.valuesof ([] d:2D00:00 0D00:01:30)])`verdict;`matched`matched]",1,,a duration in days or seconds matches a timespan
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""18 trades"";(enlist first -1?0Ng)!enlist chk.valuesof ([] t:enlist 10:30:00.000)])`verdict;enlist`unsupported]",1,,a time of day is no duration: its hour is not a figure
+true,0,0,q,".t.eq[(chk.numbers ""between 5 and 8 October; 5, 6 and 7 Oct; 5 to 8 Oct; October 5 and 8; on 6th and 7th Nov; but 3.2 to 8 October, 5 may differ, a range 5-10"")`text;(""3.2"";enlist ""5"";enlist ""5"";""10"")]",1,,"days of a range or list written in words are a date, not figures: a decimal or a lone number is still a figure"
+true,0,0,q,".t.eq[(chk.verdicts[chk.numbers ""it fell 12.12%; Intel's 12.12% decline; fell by 12.12%; 12.12 percent lower; rose 12.12%"";(enlist first -1?0Ng)!enlist -12.1207 4.26786])`verdict;`matched`matched`matched`matched`unsupported]",1,,"a fall said as a positive figure matches its negative value; said as a rise it does not"
+comment,0,0,q,,1,,"check against a saved copy, when qsp kept no values"
+run,0,0,q,.t.initq[.t.q2;()!()],1,,
+run,0,0,q,S3:agq.open[`quant1;`ipc;`],1,,
+run,0,0,q,"R3:.t.ok agq.query[S3;""select n:count sym by sym from trades where date=2026.10.09"";enlist[`save]!enlist ""bysym3""]",1,,
+true,0,0,q,".t.eq[R3[`file;`files];(""bysym3.qdat"";""bysym3.receipt.json"")]",1,,a query can save as it runs
+run,0,0,q,S4:agq.open[`quant1;`ipc;`],1,,
+true,0,0,q,".t.eq[(.t.ok agq.check[S4;""there were "",string exec first n from R3[`result] where sym=`NVDA;enlist R3[`receipt;`id]])[`numbers;`verdict];enlist `matched]",1,,"qsp kept nothing, so check reads the saved copy, its hash checked"
+run,0,0,q,"(hsym`$.t.dir,""/ws/quant1/bysym3.qdat"") set 1 2 3",1,,
+true,0,0,q,".t.eq[(.t.ok agq.check[S4;""there were 5"";enlist R3[`receipt;`id]])`unread;enlist R3[`receipt;`id]]",1,,a saved copy changed since is not believed
+comment,0,0,q,,1,,"a full scan: qsp already puts a date constraint first, so only a missing one is refused"
+run,0,0,q,.t.initq[.t.q3;()!()],1,,
+run,0,0,q,S5:agq.open[`quant1;`ipc;`],1,,
+true,0,0,q,".t.eq[(.t.ok agq.query[S5;""select n:count sym from trades where sym=`NVDA, date=2026.10.08"";()!()])`status;`ok]",1,,a date constraint out of place runs: qsp's rewrite moves it
+run,0,0,q,"F7:.t.refused agq.query[S5;""select n:count sym from trades where sym=`NVDA"";()!()]",1,,
+true,0,0,q,.t.eq[(F7`code;count F7`fixes);(`partition.fullscan;0)],1,,"no date at all is a full scan, and no fix: which dates is the writer's to say"
+comment,0,0,q,,1,,"learning terms, alerts and metrics"
+run,0,0,q,.t.init[([minsessions:2;minusers:2;alertnames:3;alertrefusals:3])],1,,
+run,0,0,q,"{[u;d;s] x:agq.open[u;`ipc;`]; agq.ask[x;""vwap of "",string[s]]; agq.query[x;""select foo from trades where date="",string d;()!()]; agq.query[x;""select bar from trades where date="",string d;()!()]; agq.query[x;""select v:size wavg price from trades where date="",string[d],"", sym=`"",string s;()!()]; agq.answered[x;""done""]}'[`quant1`compliance1;2026.10.07 2026.10.08;`NVDA`AAPL]",1,,two users struggle with the same question
+run,0,0,q,CT:agq.suggestions[],1,,
+true,0,0,q,.t.eq[count CT;1],1,,one candidate term
+true,0,0,q,".t.eq[first CT`q;""select v:size wavg price from trades where date={date}, sym={sym}""]",1,,...generalised
+true,0,0,q,".t.eq[first CT`params;""date:d,sym:s""]",1,,"...with its parameters, as terms.csv writes them"
+true,0,0,q,"first[CT`evidence] like ""2 sessions, 2 users*""",1,,...and the evidence
+true,0,0,q,".t.eq[learn.generalise ""select n:count sym from trades where date within 2026.10.05 2026.10.09, sym in `AAPL`MSFT, size>100"";(""select n:count sym from trades where date within {date}, sym in {sym}, size>{size}"";""date:D,sym:S,size:j"";""2026.10.05 2026.10.09,AAPL MSFT,100"")]",1,,lists generalise as lists
+run,0,0,q,SX:agq.open[`quant1;`ipc;`],1,,
+run,0,0,q,"{agq.query[SX;x;()!()]} each (""select account from trades where date=2026.10.08"";""select trader from trades where date=2026.10.08"";""select client from trades where date=2026.10.08"")",1,,
+run,0,0,q,AL:agq.alerts[],1,,
+true,0,0,q,`hiddennames in exec signal from AL where user=`quant1,1,,refusals naming many hidden names raise an alert
+true,0,0,q,".t.eq[count select from .t.rows[`alerts] where user=`quant1,signal=`hiddennames;1]",1,,...recorded once
+run,0,0,q,agq.alerts[],1,,
+true,0,0,q,".t.eq[count select from .t.rows[`alerts] where user=`quant1,signal=`hiddennames;1]",1,,...not again
+run,0,0,q,M:agq.metrics`user,1,,
+true,0,0,q,all `quant1`compliance1 in M`grp,1,,metrics per user
+true,0,0,q,.t.eq[exec firsttry from M where grp=`compliance1;enlist 0f],1,,...the first query of each turn refused
+true,0,0,q,".t.err[(agq.metrics;`colour);""agenticq: metrics are by*""]",1,,metrics by something it knows
+comment,0,0,q,,1,,"the store: a journal, read back on start"
+run,0,0,q,".t.sd:.t.dir,""/journal""; st.open[`$.t.sd;()!()]",1,,
+run,0,0,q,".t.js:first -1?0Ng; st.add[`sessions;`id`user`opened!(.t.js;`u1;.z.p)]; st.add[`turns;`session`turn`question`asked!(.t.js;1;""q?"";.z.p)]",1,,
+run,0,0,q,st.change[`turns;(.t.js;1);enlist[`answered]!enlist .z.p]; st.close[]; st.open[`$.t.sd;()!()],1,,
+true,0,0,q,.t.eq[count st.rows`turns;1],1,,a changed row replaces the one before when the journal is read
+true,0,0,q,not null first exec answered from st.rows`turns,1,,...as it was changed
+run,0,0,q,st.close[]; st.open[`$.t.sd;()!()]; st.close[]; st.open[`$.t.sd;()!()],1,,
+true,0,0,q,.t.eq[(count st.rows`sessions;count st.rows`turns);1 1],1,,"...and the journal it rewrites reads back the same, restart after restart"
+true,0,0,q,"-7h=type -11!(-2;hsym`$.t.sd,""/agenticq.log"")",1,,"the journal is a whole q log file, as -11! reads one"
+true,0,0,q,"all ()~/:key each hsym`$.t.sd,/:(""/agenticq.log#"";""/agenticq.log##"")",1,,"...never set's mapped format, which appending would corrupt"
+run,0,0,q,"st.close[]; .t.od:.t.dir,""/oldjournal""; system""mkdir -p "",.t.od; (hsym`$.t.od,""/agenticq.log"") set ((`sessions;`id`user!(first -1?0Ng;`u));(`turns;`session`turn!(first -1?0Ng;1)))",1,,a journal in the old format: set
+run,0,0,q,st.open[`$.t.od;()!()],1,,
+true,0,0,q,.t.eq[count st.rows`sessions;0],1,,is not read
+true,0,0,q,"1=count {x where (x like ""agenticq.log.*"")&not x like ""*#""} string key hsym`$.t.od",1,,"...but moved aside, whole"
+run,0,0,q,st.close[]; st.open[`$.t.sd;enlist[`turns]!enlist 0D00:00:00.000000001],1,,
+true,0,0,q,.t.eq[count st.rows`turns;0],1,,retention drops what is too old
+true,0,0,q,.t.eq[count st.rows`sessions;1],1,,...and keeps the rest
+true,0,0,q,.t.eq[attr (st.rows`turns)`session;`g],1,,the store keeps a session's rows grouped: a lookup reads only its rows
+run,0,0,q,"st.close[]; st.open[`$.t.sd;()!()]; {st.add[`sessions;`id`user`opened!(x;`u;.z.p)]} each .t.many:1000?0Ng; st.change[`sessions;.t.many 500;enlist[`title]!enlist ""t500""]",1,,
+true,0,0,q,".t.eq[((st.fetch[`sessions;.t.many 500])`title;count st.rows`sessions;attr (st.rows`turns)`session);(""t500"";1001;`g)]",1,,"a keyed row is found and changed by its index, among many, and the columns keep their attributes"
+run,0,0,q,st.close[],1,,
+comment,0,0,q,,1,,memory: what a session holds is bounded, and can be lost
+run,0,0,q,".t.init[([keepresults:2])]; SM:agq.open[`quant1;`ipc;`]; {agq.query[SM;x;()!()]} each (""select n:count sym from trades where date=2026.10.0"",) each ""789""",1,,
+true,0,0,q,.t.eq[count (agq.sess SM)`results;2],1,,a session keeps its newest results: keepresults at most
+run,0,0,q,".t.init[([sessionidle:0D])]; SI:agq.open[`quant1;`ipc;`]; agq.ask[SI;""how many trades?""]; .t.ni:agq.idle[]",1,,
+true,0,0,q,.t.eq[(.t.ni;SI in agq.opensessions[]);(1;0b)],1,,an idle session leaves memory...
+run,0,0,q,.t.si:agq.sess SI,1,,
+true,0,0,q,".t.eq[(.t.si`question;.t.si`turn;SI in agq.opensessions[]);(""how many trades?"";1;1b)]",1,,...and comes back from the store on its next use, with its turn and question
+comment,0,0,q,,1,,dispatch: who may call what
+run,0,0,q,.t.init[()!()],1,,
+run,0,0,q,.t.init[enlist[`port]!enlist .t.port]; agq.serve[],1,,"serve, so the transports have agenticq's calls"
+run,0,0,q,"SD:""G""$last ipc.dispatchsync[`quant1;`open;enlist[`client]!enlist ""api""]",1,,
+true,0,0,q,".t.eq[(ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select n:count sym from trades where date=2026.10.09"")])[1;`status];`ok]",1,,a call on one's own session
+true,0,0,q,".t.eq[ipc.dispatchsync[`sales_na;`query;`session`query!(string SD;""select from trades"")];(0b;""no session "",string[SD],"" of yours"")]",1,,...never on another user's
+true,0,0,q,".t.eq[ipc.dispatchsync[`quant1;`query;enlist[`query]!enlist ""select from trades""];(0b;""call query needs a session: call open first"")]",1,,a call that needs a session
+true,0,0,q,".t.eq[ipc.dispatchsync[`quant1;`nosuch;()!()];(0b;""unknown call: nosuch"")]",1,,an unknown call
+true,0,0,q,"first ipc.dispatchsync[`quant1;`plan;`session`needs!(string SD;.j.k ""{\""tables\"":{\""trades\"":[\""date\"",\""sym\"",\""price\""]},\""dates\"":{\""trades\"":\""\""}}"")]",1,,"plan takes needs as a model sent them: dates keyed by table, and empty"
+true,0,0,q,".t.eq[(last ipc.dispatchsync[`quant1;`plan;`session`needs!(string SD;.j.k ""{\""tables\"":{\""trades\"":[\""price\""]},\""dates\"":{\""trades\"":[\""2026.10.05\"",\""2026.10.12\""]}}"")])`answerable;0b]",1,,...dates keyed by table are read
+true,0,0,q,".t.eq[(last ipc.dispatchsync[`quant1;`plan;`session`needs!(string SD;.j.k ""{\""tables\"":{\""trades\"":\""price,size\""},\""dates\"":\""2026-10-05 to 2026-10-08\"",\""syms\"":null}"")])`answerable;1b]",1,,"...ISO date range, comma-separated columns, and null syms"
+true,0,0,q,".t.eq[ipc.dispatchsync[`quant1;`plan;`session`needs!(string SD;.j.k ""{\""dates\"":\""yesterday\""}"")];(0b;""dates: write a date as 2026.10.08, or a range as [\""2026.10.05\"",\""2026.10.09\""]"")]",1,,...and what cannot be read is said
+true,0,0,q,".t.eq[ipc.dispatchsync[`quant1;`query;enlist[`session]!enlist string SD];(0b;""query is required"")]",1,,missing required query argument is refused cleanly
+run,0,0,q,"RD:last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select n:count sym from trades where date=2026.10.09"")]",1,,
+run,0,0,q,RC:ipc.dispatchsync[`quant1;`receipt;`session`id!(string SD;string RD[`receipt;`id])],1,,
+true,0,0,q,.t.eq[(RC 0;RC[1;`receipt;`id];RC[1;`kept]);(1b;RD[`receipt;`id];1b)],1,,"receipt: what qsp kept for a result, to its user"
+true,0,0,q,.t.eq[RC[1;`verified];0b],1,,...unsigned here: the fixtures hold no receipt keys
+true,0,0,q,not first ipc.dispatchsync[`sales_na;`receipt;`session`id!(string agq.open[`sales_na;`ipc;`];string RD[`receipt;`id])],1,,...and to no one else
+run,0,0,q,"F11:last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select[1;>abs retPct] from update retPct:100*-1+close%prev close by sym from select close:last price by sym,date from trades where date within (2026.10.02;2026.10.08) where date within (2026.10.05;2026.10.08)"")]",1,,
+true,0,0,q,.t.eq[F11`code;`nesting.stray],1,,"a where after a date list written in brackets is a stray where, not a full scan"
+true,0,0,q,.t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;F11[`fixes;0;`query])])`status;`ok],1,,...and its fix runs
+true,0,0,q,".t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query`autofix`save!(string SD;""select n:count sym by sym from trades where date=2026.10.09"";1b;""autofix_save_test"")])`status;`ok]",1,,autofix + save together do not collide on a typed options dict
+true,0,0,q,".t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query`autofix`save!(string SD;""select n:count sym by sym from trades where date=2026.10.09"";1b;0n)])`status;`ok]",1,,...nor does JSON null (0n) save
+run,0,0,q,"F12:last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select from update a:price*2, b:a+1 from select price from trades where date=2026.10.08, sym=`NVDA"")]",1,,
+true,0,0,q,.t.eq[(F12`code;count F12`fixes);(`columns.notinscope;1)],1,,same-update column reference is split into two nested updates
+true,0,0,q,.t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;F12[`fixes;0;`query])])`status;`ok],1,,...and the split update runs
+run,0,0,q,"F13:last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select n:count sym by sym from trades where date=2026.10.08 where n>0"")]",1,,
+true,0,0,q,.t.eq[(F13`code;count F13`fixes);(`nesting.stray;1)],1,,trailing where on an alias wraps the select in an outer select
+true,0,0,q,.t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;F13[`fixes;0;`query])])`status;`ok],1,,...and the wrapped select runs
+true,0,0,q,.t.eq[`brief`ask`plan`terms`query`term`save`answered`files`read`check`validate`estimate`dryrun`explain`rules`primer;`$ipc.tools[][;`name]],1,,the tools an agent is given
+before,0,0,q,"AGD:.agq.root,""agents/"";AGT:`$ipc.tools[][;`name];AGN:{[f] p:1_""mcp__agenticq__"" vs ""\n"" sv read0 hsym`$AGD,f; n:{`$((x in .Q.an)?0b)#x} each p; :distinct n where not null n}",1,,"agent files: where they are, the tools, the mcp__agenticq__ names a file uses"
+true,0,0,q,"all raze[AGN each (""CLAUDE.md"";"".claude/skills/agenticq/SKILL.md"";"".claude/agents/agenticq-analyst.md"")] in AGT",1,,every mcp__agenticq__ tool the agent files name is one the server offers
+true,0,0,q,"(asc AGN "".claude/agents/agenticq-analyst.md"")~asc AGT",1,,"the analyst subagent may use every tool, and only those"
+true,0,0,q,"(asc distinct raze {`$x 1+2*til count[x] div 2} each ""`"" vs/: {first 1_""|"" vs x} each l where (l:read0 hsym`$AGD,"".claude/skills/agenticq/SKILL.md"") like ""| `*"")~asc AGT",1,,"the skill's tool table lists every tool, and only those"
+true,0,0,q,0<count last ipc.dispatchsync[`quant1;`terms;enlist[`session]!enlist string SD],1,,terms with no filter returns the compact catalogue
+true,0,0,q,"`vwap in (last ipc.dispatchsync[`quant1;`terms;`session`q!(string SD;""vwap"")])`term",1,,terms keyword search finds matching term with full definition
+true,0,0,q,"all `score`matched in cols last ipc.dispatchsync[`quant1;`terms;`session`q!(string SD;""wavg"")]",1,,terms keyword search indexes q examples and returns score and matched columns
+true,0,0,q,`q in cols last ipc.dispatchsync[`quant1;`terms;`session`all!(string SD;1b)],1,,terms all:true returns full definitions including q examples
+true,0,0,q,"`q in cols last ipc.dispatchsync[`quant1;`terms;`session`names!(string SD;enlist ""vwap"")]",1,,terms exact name lookup returns full q example
+run,0,0,q,"F14:last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select sym, n:count sym from trades where date=2026.10.08 by sym"")]",1,,
+true,0,0,q,.t.eq[(F14`code;count F14`fixes);(`nesting.by;1)],1,,SQL-style by after from is mechanically fixed
+true,0,0,q,.t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;F14[`fixes;0;`query])])`status;`ok],1,,...and the rewritten by-before-from query runs
+run,0,0,q,"F15:last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select fills:count sym by sym from trades where date=2026.10.08"")]",1,,
+true,0,0,q,.t.eq[(F15`code;count F15`fixes);(`columns.reserved;1)],1,,reserved q keyword alias (fills) is mechanically renamed
+true,0,0,q,.t.eq[(last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;F15[`fixes;0;`query])])`status;`ok],1,,...and the renamed-alias query runs
+true,0,0,q,"0=count chk.numbers ""1-minute markout using `(mid - price) / price * 10,000` across 5-level depth""",1,,check ignores hyphenated window descriptors and inline formula code spans
+true,0,0,q,"`notes in key last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select from trades where date=2026.10.08, sym=`ZZZZ"")]",1,,0-row query attaches an analytical sanity hint in notes
+true,0,0,q,"`notes in key last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select dt:deltas time from trades where date=2026.10.08"")]",1,,ungrouped deltas attaches an analytical sanity hint in notes
+true,0,0,q,"`notes in key last ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select z:avg price-price by sym from trades where date=2026.10.08"")]",1,,all-zero numeric column across rows attaches an analytical sanity hint in notes
+run,0,0,q,"ipc.dispatchsync[`quant1;`query;`session`query!(string SD;""select n:count sym from trades where date within 2026.10.05 2026.10.09"")]",1,,
+true,0,0,q,"`scope in key last ipc.dispatchsync[`quant1;`plan;`session`needs!(string SD;enlist[`tables]!enlist enlist[`trades]!enlist enlist ""price"")]",1,,plan flags session scope drift when lastdates differs from focusdates
+comment,0,0,q,,1,,"the edge's entry point, from a server process"
+run,0,0,q,".t.ep:.t.port+1; .t.epid:first system ""timeout 300 q "",.Q.m.mp[`di.agenticq],""/bin/serve.q -port "",string[.t.ep],"" -qsp localhost:"",string[.t.q1],"" -login agq -pass x -U "",.t.users,"" -edge edge -store "",.t.dir,""/estore -q </dev/null >"",.t.dir,""/serve.log 2>&1 & echo $!""; .t.wait[.t.ep;60]",1,,
+run,0,0,q,".t.eh:hopen `$"":localhost:"",string[.t.ep],"":edge:x""; .t.ed:{[op;u;p] .j.k .t.eh(`.agenticq.edge;op;u;.j.j p)}; .t.curl:{[a] r:system""env -u LD_LIBRARY_PATH curl -s -m 10 "",a,"" 2>/dev/null""; :""\n"" sv r}",1,,
+true,0,0,q,".t.eq[(.t.ed[`info;`quant1;()!()])`user;""quant1""]",1,,the edge names the user: info is theirs
+run,0,0,q,".t.es:(.t.ed[`call;`quant1;`call`args!(""open"";enlist[`client]!enlist ""t"")])`data",1,,
+true,0,0,q,".t.eq[(.t.ed[`call;`quant1;`call`args`session!(""query"";enlist[`query]!enlist ""select n:count sym from trades where date=2026.10.09"";.t.es)])[`data;`status];""ok""]",1,,"a query, answered by deferred response"
+true,0,0,q,"`ok`steps`refused~key (.t.ed[`call;`quant1;`call`args`session!(""dryrun"";enlist[`query]!enlist ""select n:count i from trades where date=2026.10.08"";.t.es)])`data",1,,"a dry run, over the edge"
+true,0,0,q,"(count .t.ed[`fullprimer;`quant1;()!()])>count .t.ed[`primer;`quant1;()!()]",1,,"the edge's full primer: agenticq's method, and qsp's on writing q it accepts"
+true,0,0,q,"(.t.ed[`call;`sales_na;`call`args`session!(""brief"";()!();.t.es)])[`error] like ""*of yours*""",1,,...and another user's session is refused
+true,0,0,q,"(@[{(hopen `$"":localhost:"",string[.t.ep],"":quant1:x"")(`.agenticq.edge;`info;`sales_na;""{}"")};::;{x}]) like ""*not an edge login*""",1,,a policy user cannot speak for another through the edge entry point
+true,0,0,q,"(@[.t.eh;(`.agenticq.edge;`info;`quant1;`$""{}"");{x}]) like ""*JSON string*""",1,,a payload sent as a symbol is refused: it would be interned for good
+true,0,0,q,(.t.ed[`health;`quant1;()!()])`ok,1,,health: qsp answers
+true,0,0,q,"(.t.ed[`isuser;`quant1;enlist[`login]!enlist ""sales_na""])and not .t.ed[`isuser;`quant1;enlist[`login]!enlist ""nobody_here""]",1,,isuser: a login of the policy is one; a name that is no one is not (a board is sent only to a user)
+true,0,0,q,"not .t.ed[`isuser;`quant1;()!()]",1,,...and with no login named, no
+true,0,0,q,"not first .t.eh(`.agenticq.edge;`download;`quant1;.j.j enlist[`path]!enlist ""../../etc/passwd"")",1,,a download outside the workspace is refused
+true,0,0,q,".t.curl[""-o /dev/null -w %{http_code} -u quant1:x http://localhost:"",string[.t.ep],""/info""]~""404""",1,,HTTP is refused: it is the edge's
+run,0,0,q,".t.bo:{(.t.ed[`call;`quant1;`call`args!(""open"";()!())])`data}; .t.c1:.t.bo[]; .t.c2:.t.bo[]; .t.ed[`call;`quant1;`call`args`session!(""close"";()!();.t.c1)]",1,,
+run,0,0,q,".t.ids:{x`id} each (.t.ed[`call;`quant1;`call`args!(""sessions"";()!())])`data",1,,
+true,0,0,q,(not any .t.ids~\:.t.c1)and any .t.ids~\:.t.c2,1,,a chat the user closed leaves their list; the others stay
+true,0,0,q,"`failed~@[system;""timeout 30 q "",.Q.m.mp[`di.agenticq],""/bin/serve.q -port "",string[.t.port+4],"" -qsp localhost:"",string[.t.q1],"" -login agq -pass x -store "",.t.dir,""/nostore -q </dev/null >/dev/null 2>&1"";{`failed}]",1,,serve.q will not start without -U: nothing would check a password
+true,0,0,q,"`failed~@[system;""timeout 30 q "",.Q.m.mp[`di.agenticq],""/bin/serve.q -port "",string[.t.port+4],"" -qsp localhost:"",string[.t.q1],"" -login agq -pass x -U "",.t.users,"" -edge nosuch -store "",.t.dir,""/nostore -q </dev/null >/dev/null 2>&1"";{`failed}]",1,,...nor with an -edge login its -U file does not have
+true,0,0,q,"`failed~@[system;""timeout 30 q "",.Q.m.mp[`di.agenticq],""/bin/serve.q -port "",string[.t.port+4],"" -example -U "",.t.users,"" -store "",.t.dir,""/nostore -q </dev/null >/dev/null 2>&1"";{`failed}]",1,,"...and -example is gone: agenticq holds no data, it points at a qsp server"
+comment,0,0,q,,1,,"the backend: a qsp server, as a gateway login"
+run,0,0,q,RB:back.new .t.bk .t.q1,1,,
+true,0,0,q,.t.eq[(back.callsync[RB;`version;()!()])1;qsp.version],1,,it reaches qsp as a gateway
+true,0,0,q,".t.eq[(back.callsync[RB;`runr;`u`q`ctx!(`quant1;""select n:count sym from trades where date=2026.10.09"";::)])[1;`status];`ok]",1,,"...and runs a query as the user it names, with a receipt"
+true,0,0,q,".t.eq[(back.callsync[RB;`runr;`u`q`ctx!(`quant1;""select account from trades where date=2026.10.09"";::)])[1;`code];`columns.unknown]",1,,"...refused, as data"
+run,0,0,q,.qsp.reply:{[id;a] back.reply[id;a]}; .t.ar:(::); back.call[RB;`brief;enlist[`u]!enlist `quant1;{[r] .t.ar::r};1b],1,,an async call
+true,0,0,q,(::)~.t.ar,1,,"...goes, and nothing waits for it"
+run,0,0,q,back.callsync[RB;`version;()!()],1,,...the next sync call reads the reply
+true,0,0,q,.t.eq[(.t.ar 0;`tabs in key .t.ar 1);11b],1,,...and its continuation has run
+run,0,0,q,.t.ex:(::); back.call[RB;`brief;enlist[`u]!enlist `quant1;{[r] .t.ex::r};1b]; .t.nx:back.expire 0D; back.callsync[RB;`version;()!()],1,,
+true,0,0,q,".t.eq[(.t.nx;.t.ex 0;.t.ex[1;`reason] like ""*did not answer*"");(1;0b;1b)]",1,,an async call unanswered past its time fails; its late reply is ignored
+run,0,0,q,".t.sa:(); back.call[RB;`version;()!();{[r] .t.sa,:enlist r 0; if[r 0;'boom]};1b]; back.callsync[RB;`version;()!()]",1,,
+true,0,0,q,.t.eq[.t.sa;10b],1,,"a callback that fails is run again on the failure, so its caller is answered"
+run,0,0,q,"agq.init[`backend`store`config!(.t.bk .t.q1;.t.dir,""/rstore"";([workspaceroot:hsym`$.t.dir,""/rws""]))]",1,,per-user receipt isolation over a shared gateway login
+run,0,0,q,"SR1:agq.open[`quant1;`ipc;`]; SR2:agq.open[`sales_na;`ipc;`]; RR1:.t.ok agq.query[SR1;""select n:count sym by sym from trades where date=2026.10.09"";()!()]",1,,
+true,0,0,q,first agq.receipt[SR1;RR1[`receipt;`id]],1,,a user can inspect their own receipt in remote mode
+true,0,0,q,not first agq.receipt[SR2;RR1[`receipt;`id]],1,,...another user cannot read it even though the gateway can
+true,0,0,q,".t.eq[(.t.ok agq.check[SR2;""there were 12"";enlist RR1[`receipt;`id]])`unread;enlist RR1[`receipt;`id]]",1,,...nor check numbers against it
+true,0,0,q,"not first agq.saveresult[SR2;RR1[`receipt;`id];""stolen"";`symbol$()]",1,,...nor save it to their workspace
+comment,0,0,q,,1,,"result lints: a float column that is 0.0 in every row after a join is flagged, a count of 0 is not"
+true,0,0,q,"1=count .m.di.0agenticq.0query.lintresult[agq.config[];""x:aj[`sym`time;a;b]"";([]sym:`a`b;move:0 0f);`truncated`rows!(0b;2)]",1,,a join's float column of zeros is flagged
+true,0,0,q,"0=count .m.di.0agenticq.0query.lintresult[agq.config[];""x:aj[`sym`time;a;b]"";([]sym:`a`b;unmatched:0 0);`truncated`rows!(0b;2)]",1,,...a count of zeros is not: none unmatched is an answer
+true,0,0,q,"1=count .m.di.0agenticq.0query.unbyprior ""select sym,r:close%prev close from (update r:close%prev close by sym from select close:last price by sym,date from t) where date>2026.10.04""",1,,a prior in an outer select with no by is noted: the inner by does not carry out
+true,0,0,q,"0=count .m.di.0agenticq.0query.unbyprior ""update r:close%prev close by sym from t""",1,,...one grouped by the entity is not
+true,0,0,q,"0=count .m.di.0agenticq.0query.unbyprior ""select d:deltas price from t where date=2026.10.07,sym=`TSLA""",1,,...nor one pinned to a single symbol: one series needs no by
+true,0,0,q,"2=count .m.di.0agenticq.0query.unbyprior ""a:select c:last price by sym,date from t\nb:select r:c%prev c from a\nexec deltas c from a""",1,,each step of a script is looked at
+comment,0,0,q,,1,,"a query whose brackets do not pair is refused by qsp as not valid q, saying which bracket - not an internal error"
+true,0,0,q,".t.eq[.m.di.0agenticq.0query.stmts ""select a from t where b in (1;2]"";enlist ""select a from t where b in (1;2]""]",1,,the script splitter takes text q cannot tokenise as one statement
+true,0,0,q,"()~.m.di.0agenticq.0query.script ""x:select a from t where b in (1;2]""",1,,...and as no script
+comment,0,0,q,,1,,"what a result sends back is bounded: rows, the items of a list in a cell, and its JSON size"
+run,0,0,q,.t.sh:.m.di.0agenticq.0query.shape[agq.config[]] ([]s:`a`b;d:(til 50;til 3)),1,,
+true,0,0,q,.t.eq[count each (.t.sh`result)`d;20 3],1,,a list in a cell is cut to cellcap items (a by query's unaggregated column)
+true,0,0,q,.t.eq[.t.sh`truncated`cellscut`rows;(1b;1b;2)],1,,"...and the result says so, with its full row count"
+true,0,0,q,.t.eq[(count;::)@'(.m.di.0agenticq.0query.shape[agq.config[]] til 1000)`result`truncated;(100;1b)],1,,"a list is cut to rowcap items, like a table's rows"
+true,0,0,q,"262144>=count .j.j (.m.di.0agenticq.0query.shape[agq.config[]] ([]s:100#`a;x:100#enlist 5000#""x""))`result",1,,...and rows are shed until the JSON fits resultbytes
+comment,0,0,q,,1,,tidy up
+run,0,0,q,"system""kill "",("" "" sv (enlist .t.epid),.t.pids),"" 2>/dev/null; true""",1,,stop the agenticq and qsp servers the tests started
+run,0,0,q,"system""rm -rf "",.t.dir",1,,
