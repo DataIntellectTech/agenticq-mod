@@ -63,20 +63,19 @@ reasoning = "low"               # a reasoning model's effort unless the chat pic
 
 [voice]
 # speech in and out on the browser chat: a mic beside the box, answers read aloud, and a call - a
-# realtime voice model to talk your data through with. Audio and the words said go to OpenAI - off
+# GPT-Live voice to talk your data through with. Audio and the words said go to OpenAI - off
 # unless enabled
 enabled = false
 # key = "env:OPENAI_API_KEY"
-# realtime_model = "gpt-realtime-2.1"   # the call's voice (default: the models file's "voice")
+# call_model = "gpt-live-1.1"  # the call's voice (default: the models file's "call")
+# backend_model = "gpt-6.2-sol" # the model the voice hands its tools to (default: "call_backend")
 # voice = "marin"               # marin and cedar sound the most natural
-# effort = "low"                # compare with medium in the call controls
-# eagerness = "high"  # use auto or low for longer pauses between phrases
-# noise = "near_field"          # far_field or off
+# effort = "low"                # the backend's reasoning effort; also in the call controls
 # vision_users = "alice,bob"   # opt-in per call, disabled unless a login is listed
 # vision_model = ""             # optional OpenAI-compatible chat/completions image model
 # vision_url = ""               # provider root, no /v1 suffix. Defaults to voice URL
 # vision_key = "env:VISION_KEY" # separate credential for a custom URL
-# speed = 1.0                  # 0.25 to 1.5
+# speed = 1.0                  # an answer read out: 0.25 to 1.5
 # tts_model = "gpt-4o-mini-tts" # answers read out (default: the models file's "speech")
 # stt_model = "gpt-transcribe"  # the mic, and the call's captions (default: its "transcribe")
 

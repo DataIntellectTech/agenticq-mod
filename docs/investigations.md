@@ -58,7 +58,7 @@ Run from the AgenticQ checkout with KDB-X on PATH, the sibling QSP module availa
 
 ## Runtime and evidence boundaries
 
-Deploy the updated q service, Python edge and browser assets together. Restart the core and edge, then reload the browser. No QSP policy change is required. Configure a model for independent reviews and realtime voice for calls. Deterministic analysis and watch rechecks run without a model.
+Deploy the updated q service, Python edge and browser assets together. Restart the core and edge, then reload the browser. No QSP policy change is required. Configure a model for independent reviews and voice for calls. Deterministic analysis and watch rechecks run without a model.
 
 - The authenticated `POST /api/findings` surface accepts a session and receipt or an owner-scoped finding ID. It obtains the source query from QSP and reruns it with the signed-in identity through the edge-only evidence operation. It rejects a signed source receipt if verification fails. Unsigned development receipts are labelled. A receipt covers the source result. Comparisons and hypothetical values are derived by the edge.
 - The analysis reads the full successful table up to the configured `monitorrows` limit, normally 10,000. A mounted chart uses the regular display cap. Aggregate high-cardinality inputs to at most 250 groups and 100 matching labels. Missing numeric values are counted separately. Weights must be positive. Latest comparisons need one reading at the latest event time per group.

@@ -3,7 +3,8 @@
 agenticq ships one, models.json beside this module; [models] file (the edge's --models) replaces it:
 
   {"use":    {"chat": "gpt-6.2-sol", "presenter": "gpt-5.6-luna", "critic": "...",
-              "voice": "gpt-realtime-2.1", "speech": "gpt-4o-mini-tts", "transcribe": "gpt-transcribe"},
+              "call": "gpt-live-1.1", "call_backend": "gpt-6.2-sol",
+              "speech": "gpt-4o-mini-tts", "transcribe": "gpt-transcribe"},
    "models": {"gpt-6.2-sol": {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY",
                               "reasoning": true, "price": [2.0, 0.1, 10.0], "body": {...}}}}
 
@@ -13,10 +14,12 @@ completions, or OpenAI's Responses API), its key (env:VAR), whether it takes a r
 input, output: for a cost when the provider reports none) and "body", fields added to every request.
 
 "use" says which model does which job: "chat", the chat's default (else the first model);
-"presenter" and "critic", the roles (else the chat's); "voice", "speech" and "transcribe", the
-call's realtime voice, text-to-speech and transcription, sent to [voice] url with [voice] key. A
-file's "use" is laid over the shipped one, so a file of models alone keeps the shipped voice. A
-role or voice model set in the config ([agent.roles], [voice]) wins over both.
+"presenter" and "critic", the roles (else the chat's); "call", the call's GPT-Live voice, and
+"call_backend", the Responses model it hands the call's tools to; "speech" and "transcribe", the
+text-to-speech of an answer read out and the mic's transcription. The call's and speech's models go
+to [voice] url with [voice] key. A file's "use" is laid over the shipped one, so a file of models
+alone keeps the shipped call. A role or voice model set in the config ([agent.roles], [voice]) wins
+over both.
 
 A file that is only {"name": {...}, ...} - the older format - is read as its "models".
 The shipped models need OPENAI_API_KEY: without it, and without a file, no model is offered.

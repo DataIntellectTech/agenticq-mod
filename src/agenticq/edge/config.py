@@ -70,16 +70,15 @@ class Config:
     voice_url: str = "https://api.openai.com"
     voice_tts: str = SHIPPED["speech"]
     voice_voice: str = "marin"
-    voice_speed: float = 1.0
-    voice_effort: str = "low"
-    voice_eagerness: str = "high"
-    voice_noise: str = "near_field"
+    voice_speed: float = 1.0       # an answer read out (Speak); a call's voice sets its own pace
+    voice_effort: str = "low"      # the call's backend: its reasoning effort
     vision_users: str = ""
     vision_model: str = ""
     vision_url: str = ""
     vision_key: str = ""
     voice_stt: str = SHIPPED["transcribe"]
-    voice_realtime: str = SHIPPED["voice"]     # the call's voice: a realtime speech-to-speech model
+    voice_call: str = SHIPPED["call"]          # the call's voice: GPT-Live
+    voice_backend: str = SHIPPED["call_backend"]   # the Responses model the call's voice delegates its tools to
     log_level: str = "info"
 
     def guidance_text(self) -> str:
@@ -145,14 +144,14 @@ def parse(argv: list[str] | None = None) -> Config:
     a("--voice-key", default="env:OPENAI_API_KEY", help="the speech provider's key: env:VAR")
     a("--voice-url", default="https://api.openai.com")
     a("--voice-tts", default="", help="the text-to-speech model, for answers read out (default: the models file's speech)")
-    a("--voice-realtime", default="", help="the call's voice: a realtime model (default: the models file's voice)")
+    a("--voice-call", default="", help="the call's voice: a GPT-Live model (default: the models file's call)")
+    a("--voice-backend", default="", help="the Responses model the call's voice hands its tools to (default: the models file's call_backend)")
     a("--voice-voice", default="marin", help="the voice: marin, cedar, alloy, ash, ballad, coral, echo, sage, shimmer, verse")
-    a("--voice-effort", choices=["minimal","low","medium","high","xhigh"], default="low")
-    a("--voice-eagerness", choices=["auto","low","medium","high"], default="high")
-    a("--voice-noise", choices=["near_field","far_field","off"], default="near_field")
+    a("--voice-effort", choices=["none", "minimal", "low", "medium", "high", "xhigh"], default="low",
+      help="the call's backend: its reasoning effort")
     for opt in ("users", "model", "url", "key"):
         a("--vision-" + opt, default="")
-    a("--voice-speed", type=float, default=1.0, help="how fast it speaks, 0.25 to 1.5")
+    a("--voice-speed", type=float, default=1.0, help="how fast an answer is read out, 0.25 to 1.5")
     a("--voice-stt", default="", help="the transcription model (default: the models file's transcribe)")
     a("--log-level", default="info")
     o = p.parse_args(argv)
@@ -160,8 +159,8 @@ def parse(argv: list[str] | None = None) -> Config:
         use = models.load(o.models).use
     except (OSError, ValueError) as e:
         p.error(f"the models file {o.models}: {e}")
-    o.voice_tts, o.voice_stt, o.voice_realtime = (o.voice_tts or use.get("speech", ""), o.voice_stt or use.get("transcribe", ""),
-                                                  o.voice_realtime or use.get("voice", ""))
+    o.voice_tts, o.voice_stt = o.voice_tts or use.get("speech", ""), o.voice_stt or use.get("transcribe", "")
+    o.voice_call, o.voice_backend = o.voice_call or use.get("call", ""), o.voice_backend or use.get("call_backend", "")
     qh, _, qp = o.q.rpartition(":")
     c = Config(q_host=qh or "localhost", q_port=int(qp), q_login=o.q_login, q_pass=o.q_pass,
                pool=o.pool, call_timeout=o.call_timeout, port=o.port, public=o.public,
@@ -176,9 +175,10 @@ def parse(argv: list[str] | None = None) -> Config:
                review=o.review, reasoning=o.reasoning, roles=dict(r.split("=", 1) for r in o.role if "=" in r),
                revision_rounds=o.revision_rounds, voice=o.voice, voice_key=o.voice_key,
                voice_url=o.voice_url.rstrip("/"), voice_tts=o.voice_tts, voice_voice=o.voice_voice,
-               voice_effort=o.voice_effort, voice_eagerness=o.voice_eagerness, voice_noise=o.voice_noise,
+               voice_effort=o.voice_effort,
                vision_users=o.vision_users, vision_model=o.vision_model, vision_url=o.vision_url.rstrip("/"),
-               vision_key=o.vision_key, voice_speed=o.voice_speed, voice_stt=o.voice_stt, voice_realtime=o.voice_realtime,
+               vision_key=o.vision_key, voice_speed=o.voice_speed, voice_stt=o.voice_stt, voice_call=o.voice_call,
+               voice_backend=o.voice_backend,
                log_level=o.log_level)
     check(c, p.error)
     return c

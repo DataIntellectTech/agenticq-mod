@@ -95,7 +95,7 @@ leave it in your gateway), and point `[qsp] address` at it. For an estate across
 
 | client | how |
 |---|---|
-| **Browser** | `http://HOST:8080/`: a sign-in page (or your SSO), then the chat, with live tool calls, reports and charts drawn from receipts, and a receipt inspector. With `[voice]`, a call: talk it through with a realtime voice in front of the analyst, charts on a board, live views and server monitors (the Desk tab), scheduled briefings, and boards handed to a colleague that run again under their own permissions ([ui/README.md](ui/README.md)) |
+| **Browser** | `http://HOST:8080/`: a sign-in page (or your SSO), then the chat, with live tool calls, reports and charts drawn from receipts, and a receipt inspector. With `[voice]`, a call: talk it through with a GPT-Live voice in front of the analyst, charts on a board, live views and server monitors (the Desk tab), scheduled briefings, and boards handed to a colleague that run again under their own permissions ([ui/README.md](ui/README.md)) |
 | **MCP** (Claude Code, any MCP client) | `claude mcp add --transport http agenticq http://localhost:8080/mcp`. Or run `claude` in [agents/](agents/README.md), which brings a skill and an analyst subagent |
 | **REST: the agent** | `POST /api/agent {"question": ..., "session"?: ...}` returns the answer, report, receipts and check. With `Accept: text/event-stream` you get each step as it happens |
 | **REST: the tools** | `POST /api/<call>` (`open`, `brief`, `plan`, `query`, `check`, ...) for programs that bring their own logic |

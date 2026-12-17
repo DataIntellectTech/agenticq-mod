@@ -151,9 +151,9 @@ def edge_args(c: dict) -> list[str]:
     if voice_on(v):
         a.append("--voice")
         for key, flag in (("key", "--voice-key"), ("url", "--voice-url"), ("tts_model", "--voice-tts"),
-                          ("realtime_model", "--voice-realtime"), ("voice", "--voice-voice"), ("speed", "--voice-speed"),
+                          ("call_model", "--voice-call"), ("backend_model", "--voice-backend"),
+                          ("voice", "--voice-voice"), ("speed", "--voice-speed"),
                           ("stt_model", "--voice-stt"), ("effort", "--voice-effort"),
-                          ("eagerness", "--voice-eagerness"), ("noise", "--voice-noise"),
                           ("vision_users", "--vision-users"), ("vision_model", "--vision-model"),
                           ("vision_url", "--vision-url"), ("vision_key", "--vision-key")):
             if key in v:

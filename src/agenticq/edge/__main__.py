@@ -68,7 +68,7 @@ def main(argv: list[str] | None = None) -> None:
         if proxy.models and m not in proxy.models:
             print(f"  WARNING       the {r}'s model {m} is not offered, so it uses the chat's")
     if c.voice:
-        print(f"  voice         {c.voice_realtime} (calls) · {c.voice_tts} (read out) · {c.voice_stt} (transcription)")
+        print(f"  voice         {c.voice_call} with {c.voice_backend} (calls) · {c.voice_tts} (read out) · {c.voice_stt} (the mic)")
     for n, v in proxy.missing_keys():
         print(f"  WARNING       no key for {n}: {v} is not set")
     print(f"  MCP           {c.scheme}://localhost:{c.port}/mcp\n", flush=True)

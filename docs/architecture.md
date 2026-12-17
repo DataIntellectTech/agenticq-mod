@@ -29,7 +29,7 @@ Two consequences shape the whole system:
 |---|---|---|---|
 | **qsp server** | qsp-mod's `di/qsp/bin/serve.q`, or a compiler with executors | the policy, its receipt keys, the audit log; the data, or the way to it | rewrite, refuse, run, sign receipts, locate q's errors, estimate |
 | **agenticq core** | the KDB-X module `di.agenticq`, served by `di/agenticq/bin/serve.q` | sessions and chats (the store), users' workspaces | plan, query (scripts, checked fixes), receipts, check, learning, the calls and their tool definitions |
-| **agenticq edge** | the Python package `agenticq` (`agenticq edge`) | model API keys, in its environment; saved boards (`AGENTICQ_DESK_DIR`) | sign-in, HTTP, the browser chat, MCP, the agent (its loop, the gate, the reviewer, the presenter), the model gateway, metrics; on a call: the realtime voice session, the desk (`/api/desk`: saved boards, boards sent to colleagues, background and scheduled analyses) and the monitor stream |
+| **agenticq edge** | the Python package `agenticq` (`agenticq edge`) | model API keys, in its environment; saved boards (`AGENTICQ_DESK_DIR`) | sign-in, HTTP, the browser chat, MCP, the agent (its loop, the gate, the reviewer, the presenter), the model gateway, metrics; on a call: the GPT-Live session, the desk (`/api/desk`: saved boards, boards sent to colleagues, background and scheduled analyses) and the monitor stream |
 
 `agenticq up` runs the core and the edge from one config file. The qsp server is its own process,
 and often a different team's.

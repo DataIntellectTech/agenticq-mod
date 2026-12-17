@@ -96,6 +96,24 @@ The first version: agenticq on di.qsp 0.4.0.
 - **Fixed: GPT-6 models were sent no reasoning effort.** Which models take one was decided by
   matching `gpt-5` in the name. The models file now says, and the name guess covers gpt-5 and later.
 
+### Calls: GPT-Live, with a backend that works the board
+
+- **The call's voice is GPT-Live** (`gpt-live-1.1`, the models file's `call`), in place of
+  gpt-realtime-2.1. It listens while it talks and decides itself when to speak, so there is no turn
+  detection to tune: the call settings' turn eagerness and microphone filtering are gone, and so is
+  the call's speed. It costs $0.05 a minute while active ($0.02 on standby), plus the backend's tokens.
+- **The call's tools moved to a backend model** (`call_backend`: gpt-6.2-sol), which GPT-Live hands
+  anything about the data or the screen. The tools still run in the page; each result goes to the
+  backend, and the backend returns the few facts the voice says. A finished answer goes to the
+  backend too, which draws what was asked and returns the takeaway. The prompt is split in two: the
+  voice's (how it talks, when it delegates) and the backend's (the procedures). **Reasoning** in the
+  call settings is now the backend's effort, and changes mid-call.
+- The conductor's cues are now Live's commentary and instructions, said in the voice's own words;
+  the workspace's state goes to the backend; a chart image goes to the backend, which can see it.
+  `POST /api/voice/call` takes JSON (`sdp`, `voice`, `effort`, `session`, `resume`) and the edge
+  creates the session at `/v1/live/sessions`. `[voice] realtime_model`, `eagerness` and `noise` are
+  replaced by `call_model` and `backend_model`.
+
 ### Removed
 
 - **`examples/voice`, the standalone voice line** (its own server on :8095, phone line, narrator and

@@ -6,9 +6,10 @@
   Speak          a turn with voice: "answer": the agent leads with a short spoken answer (style
                  "spoken"), and that lead is said - a speak event with its audio, made as soon as the
                  lead is written
-  the call       POST /api/voice/call: the page's WebRTC offer, answered by a realtime voice model
-                 (voice/call.py). The edge creates the call with its own key and the voice's prompt,
-                 built from this person's brief; the audio goes between the browser and OpenAI
+  the call       POST /api/voice/call: the page's WebRTC offer, answered by a GPT-Live session
+                 (voice/call.py): the voice, and the backend model it hands the call's tools to. The
+                 edge creates the session with its own key and both prompts, built from this
+                 person's brief; the audio goes between the browser and OpenAI
 
   GET /api/voice/tts/KEY.mp3   a spoken line's audio, streamed as it is made
   GET /api/voice/sample?voice=V  a line in voice V, to hear it before picking it
@@ -80,8 +81,7 @@ class Voice:
         if not self.speech:
             return None
         return {"voices": C.VOICES, "notes": C.VOICE_NOTES, "genders": C.VOICE_GENDER, "voice": self.c.voice_voice, "speed": self.c.voice_speed,
-                "call": True, "effort": self.c.voice_effort, "eagerness": self.c.voice_eagerness,
-                "noise": self.c.voice_noise, **self.visual.options(user)}
+                "call": True, "effort": self.c.voice_effort, **self.visual.options(user)}
 
     @staticmethod
     def wants(d: dict) -> bool:
@@ -175,42 +175,43 @@ class Voice:
         return JSONResponse({"ok": True, "data": {"audio": f"/api/voice/tts/{k}.mp3"}})
 
     async def call(self, request: Request) -> Response:
-        """the page's WebRTC offer -> the realtime model's answer, for a call as this person"""
+        """the page's WebRTC offer -> a GPT-Live session's answer, for a call as this person:
+        {sdp, voice, effort, session, resume} in, {sdp, id} out. session: their chat's, for the brief;
+        resume: what was said so far, when the voice changes"""
         if not self.speech:
             return self.refused(404, "voice is off on this server")
-        sdp = (await request.body()).decode("utf-8", "replace")
-        if not sdp.startswith("v=0") or len(sdp) > 100_000:
+        try:
+            body = await request.json()
+            sdp, resume = body.get("sdp"), body.get("resume") or ""
+            if not isinstance(sdp, str) or not isinstance(resume, str):
+                raise ValueError
+        except (ValueError, AttributeError):
+            return self.refused(400, "not a WebRTC offer")
+        if not sdp.startswith("v=0") or len(sdp) > 100_000 or len(resume) > 20_000:
             return self.refused(400, "not a WebRTC offer")
         u = request.scope["agq.user"]
         brief = None
         try:
             # the person's own brief - what they may see - read in their chat's session, or a new one
-            sid = request.query_params.get("session") or (await self.q.call(u, "open", {"client": "voice"})).get("data")
+            sid = str(body.get("session") or "") or (await self.q.call(u, "open", {"client": "voice"})).get("data")
             r = await self.q.call(u, "brief", {"session": sid})
             brief = r.get("data") if isinstance(r, dict) and r.get("ok") else None
         except Exception as e:
             log.warning("the brief for a call: %s", e)
-        voice = request.query_params.get("voice") or self.c.voice_voice
+        effort = body.get("effort") if body.get("effort") in C.EFFORTS else self.c.voice_effort
+        sess = C.session(u, brief, self.guidance, model=self.c.voice_call, backend=self.c.voice_backend,
+                         voice=str(body.get("voice") or self.c.voice_voice), effort=effort, resume=resume)
         try:
-            speed = float(request.query_params.get("speed") or self.c.voice_speed)
-        except ValueError:
-            speed = self.c.voice_speed
-        def setting(key, allowed, default):
-            value = request.query_params.get(key)
-            return value if value in allowed else default
-        sess = C.session(u, brief, self.guidance, model=self.c.voice_realtime, voice=voice, speed=speed,
-                         transcribe=self.c.voice_stt,
-                         effort=setting("effort", ("minimal", "low", "medium", "high", "xhigh"), self.c.voice_effort),
-                         eagerness=setting("eagerness", ("low", "medium", "high", "auto"), self.c.voice_eagerness),
-                         noise=setting("noise", ("near_field", "far_field", "off"), self.c.voice_noise))
-        try:
-            r = await self.speech.http.post(f"{self.c.voice_url}/v1/realtime/calls", headers=self.speech.auth(),
-                                            files=C.form(sdp, sess), timeout=20)
+            r = await self.speech.http.post(f"{self.c.voice_url}/v1/live/sessions", headers=self.speech.auth(),
+                                            json={"session": sess, "transport": {"type": "webrtc", "sdp": sdp}}, timeout=20)
         except Exception as e:
-            log.warning("realtime call failed: %s", e)
+            log.warning("live session failed: %s", e)
             return self.refused(502, "couldn't reach the voice service")
-        if r.status_code >= 400:
-            log.warning("realtime call refused %s: %s", r.status_code, r.text[:300])
+        try:
+            got = r.json() if r.status_code < 400 else {}
+            answer, live = got["transport"]["sdp"], got["session"]["id"]
+        except (ValueError, KeyError, TypeError):
+            log.warning("live session refused %s: %s", r.status_code, r.text[:300])
             return self.refused(502, f"the voice service refused the call ({r.status_code})")
-        log.info("call for %s: %s", u, r.headers.get("location", "").rsplit("/", 1)[-1])
-        return Response(r.text, media_type="application/sdp")
+        log.info("call for %s: %s (%s, backend %s)", u, live, self.c.voice_call, self.c.voice_backend)
+        return JSONResponse({"ok": True, "data": {"sdp": answer, "id": live}})

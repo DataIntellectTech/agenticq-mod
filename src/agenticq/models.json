@@ -2,7 +2,8 @@
   "use": {
     "chat": "gpt-6.2-sol",
     "presenter": "gpt-5.6-luna",
-    "voice": "gpt-realtime-2.1",
+    "call": "gpt-live-1.1",
+    "call_backend": "gpt-6.2-sol",
     "speech": "gpt-4o-mini-tts",
     "transcribe": "gpt-transcribe"
   },

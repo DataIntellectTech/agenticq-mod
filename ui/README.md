@@ -46,35 +46,40 @@ table, report and receipt lands in the chat as if typed.
 |---|---|
 | **mic** (beside Send) | Click, ask, stop talking: it sends. Click again to send at once, or hold it while you talk. The audio goes to `POST /api/voice/transcribe?session=`, transcribed with the conversation so far as context, and the question is sent with `heard: true`: the agent is told it was spoken (style `heard`) and reads a misheard word by its sound and the data's own names - no word lists |
 | **Speak** (beside Report or in settings) | Each answer is read out. The turn asks for `voice: "answer"`: the agent leads with a short spoken version (style `spoken`), and the edge sends it as a `speak` event with its audio. **Listen** on the turn plays it again |
-| **call** (phone, beside the mic) | Back and forth with a realtime voice model (the models file's `voice`: `gpt-realtime-2.1` as shipped) in front of the analyst. Talk over it any time, or tap the cloud. **Show chat** keeps the call going in a bar over the chat |
+| **call** (phone, beside the mic) | Back and forth with GPT-Live (the models file's `call`: `gpt-live-1.1` as shipped), which hands the work to a backend model (`call_backend`: `gpt-6.2-sol`) in front of the analyst. Talk over it any time, or tap the cloud. **Show chat** keeps the call going in a bar over the chat |
 
 ### The call
 
-Three parts, and only one of them is a new model:
+Four parts:
 
-- **The voice** - a realtime speech-to-speech model, connected browser to OpenAI over WebRTC
-  (`POST /api/voice/call`: the edge sends the page's SDP offer to `/v1/realtime/calls` with its own key and
-  the session - `voice/call.py` - and returns the answer; audio never passes through the edge). It hears,
-  talks back in well under a second, handles hello, thanks and "say that again" itself, and for anything
-  about the data says a few words and calls `ask_data`. Its prompt, built per person from their own brief,
-  says how it sounds and what it says when.
+- **The voice** - GPT-Live, a full-duplex speech model, connected browser to OpenAI over WebRTC
+  (`POST /api/voice/call`: the edge sends the page's SDP offer to `/v1/live/sessions` with its own key and
+  the session - `voice/call.py` - and returns the answer; audio never passes through the edge). It
+  listens while it talks and decides itself when to speak, so there is no turn detection to tune. It
+  handles hello, thanks and "say that again" itself, and delegates anything about the data or the screen.
+  Its prompt, built per person from their own brief, says how it sounds and when it delegates.
+- **The backend** - a Responses model run by OpenAI for the session (Responses delegation), with the
+  call's tools. Each tool call arrives at the page, runs there, and its result goes back; the backend
+  returns a few facts and the voice says them in its own words. Its prompt holds the procedures:
+  editing, briefings, live views, the desk.
 - **The analyst** - the agent with call context: `ask_data` becomes a chat turn (marked as asked on the call,
   with what was said under it), run as the signed-in person, every figure receipted.
 - **The conductor** - this page, in plain code (the call block of `chat.js`), because its choices are
-  about timing and a model would add a second to each. It gives the voice `[working]` notes from the
-  turn's tool calls when there is a gap worth filling (a few seconds after anything was said, only with
-  something new, at most twice per question); hands it the `[answer]` the moment it is written, cancelling an
-  update being said; and checks the figures the voice actually said (`check` against every receipt of the
-  call, so a figure from an earlier answer traces), cueing a `[check]` correction for one that does not. A
-  new question replaces the one being worked on; `stop_asking` stops it. Just after you stop talking, cues
-  wait (up to 0.45 s) for the service's own reply to start, so the two never collide; a cue refused anyway
-  goes back to the front of the queue. A call left quiet for three minutes (fifteen with a live view up)
-  gets an `[idle]` "still there?", and ends 45 s later if nobody answers; the call's settings set its limit in minutes (60 by default, 0 for none).
+  about timing. It hands each finished `[answer]` to the backend, which draws what was asked and returns
+  the takeaway; gives the voice `[working]` notes from the turn's tool calls when there is a gap worth
+  filling (a few seconds after anything was said, only with something new, at most twice per question) as
+  commentary it says in its own words; and checks the figures the voice actually said (`check` against
+  every receipt of the call, so a figure from an earlier answer traces), cueing a `[check]` correction
+  for one that does not. A new question replaces the one being worked on; `stop_asking` stops it. GPT-Live
+  sends no event when its audio starts or stops: the page reads that from the voice's own audio level. A
+  call left quiet for three minutes (fifteen with a live view up) gets an `[idle]` "still there?", and
+  ends 45 s later if nobody answers; the call's settings set its limit in minutes (60 by default, 0 for none).
 
 The voice speaks as one "I" with the analysis behind it ("I'm checking the storm day"), and its captions
-show only the sentence being said. **Voice** on the call picks one of the realtime voices (▶ plays a
-sample, `GET /api/voice/sample?voice=`); picking one mid-call opens a new leg in that voice, told what
-was said and done so far - the realtime API can't change a voice once it has spoken.
+show only the sentence being said. **Voice** on the call picks one of the voices (▶ plays a
+sample, `GET /api/voice/sample?voice=`); picking one mid-call opens a new session in that voice, told what
+was said and done so far - GPT-Live can't change a voice once the session has started.
+**Reasoning** sets the backend's reasoning effort, and changes it mid-call.
 
 **On screen.** The voice has tools that act on the page, not the data:
 
@@ -122,10 +127,8 @@ error naming the columns, and it tries again; nothing on screen changes until a 
 
 Starting a call, or a chat's first question, closes the side drawer for the room.
 
-Turn eagerness defaults to high. Choose auto or low in Voice settings for more room to pause.
-Saved settings take precedence. The timing readout measures first audio from the end-of-speech
-event, so it excludes the time the provider takes to detect the end of the turn.
-The voice and speed are kept in `localStorage`.
+Saved settings take precedence. The timing readout measures first audio from the last word heard.
+The voice, the reasoning effort and the read-out speed are kept in `localStorage`; a call's voice sets its own pace.
 
 ## Report v2 blocks
 

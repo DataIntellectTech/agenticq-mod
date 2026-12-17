@@ -85,7 +85,8 @@ replaces it:
 
 ```json
 {"use":    {"chat": "gpt-6.2-sol", "presenter": "gpt-5.6-luna",
-            "voice": "gpt-realtime-2.1", "speech": "gpt-4o-mini-tts", "transcribe": "gpt-transcribe"},
+            "call": "gpt-live-1.1", "call_backend": "gpt-6.2-sol",
+            "speech": "gpt-4o-mini-tts", "transcribe": "gpt-transcribe"},
  "models": {"gpt-6.2-sol": {"url": "https://api.openai.com/v1/responses", "key": "env:OPENAI_API_KEY",
                             "reasoning": true, "price": [2.0, 0.1, 10.0]},
             "z-ai/glm-5.3-flashx": {"url": "https://openrouter.ai/api/v1/chat/completions",
@@ -105,10 +106,11 @@ replaces it:
 - **`use`** says which model does each job:
   - `chat`: the chat's default (else the first model).
   - `presenter` and `critic`: the roles (else the chat's).
-  - `voice`, `speech` and `transcribe`: the call's realtime voice, text-to-speech and transcription,
-    sent to `[voice] url` with its key.
+  - `call`: the call's voice, a GPT-Live model; `call_backend`: the Responses model it hands the call's
+    tools to. Both go to `[voice] url` with its key, so the backend must be an OpenAI model.
+  - `speech` and `transcribe`: an answer read out, and the mic's transcription.
 
-  A file's `use` is laid over the shipped one, so a file of models alone keeps the shipped voice.
+  A file's `use` is laid over the shipped one, so a file of models alone keeps the shipped call.
   `[agent.roles]` and `[voice]` settings win over both.
 
 A file in the older format, `{"name": {...}, ...}`, is read as its `models`. Without a file and

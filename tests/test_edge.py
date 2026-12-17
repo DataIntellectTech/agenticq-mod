@@ -128,13 +128,13 @@ async def stt(request: Request):
     return JSONResponse({"text": "how many trades did the audience make on that day"})
 
 
-async def realtime_call(request: Request):
-    """OpenAI's WebRTC call creation, played: the offer and the session recorded, an answer back"""
-    from starlette.responses import Response
-    form = await request.form()
+async def live_session(request: Request):
+    """OpenAI's GPT-Live session creation over WebRTC, played: the offer and the session recorded, an answer back"""
+    body = await request.json()
     assert request.headers["authorization"] == "Bearer test-key"
-    SPEECH["calls"].append({"sdp": form["sdp"], "session": json.loads(form["session"])})
-    return Response("v=0\r\no=answer\r\n", media_type="application/sdp", headers={"location": "/v1/realtime/calls/rtc_123"})
+    SPEECH["calls"].append({"sdp": body["transport"]["sdp"], "transport": body["transport"]["type"], "session": body["session"]})
+    return JSONResponse({"session": {"id": "live_123", **body["session"]}, "transport": {"type": "webrtc", "sdp": "v=0\r\no=answer\r\n"}},
+                        status_code=201)
 
 
 
@@ -200,7 +200,7 @@ def stack():
     prov = uvicorn.Server(uvicorn.Config(Starlette(routes=[Route("/v1/chat", chat, methods=["POST"]),
                                                            Route("/v1/audio/speech", tts, methods=["POST"]),
                                                            Route("/v1/audio/transcriptions", stt, methods=["POST"]),
-                                                           Route("/v1/realtime/calls", realtime_call, methods=["POST"]),
+                                                           Route("/v1/live/sessions", live_session, methods=["POST"]),
                                                            Route("/v1/responses", responses, methods=["POST"])]),
                                          host="127.0.0.1", port=mp, log_level="warning"))
     threading.Thread(target=prov.run, daemon=True).start()
@@ -211,7 +211,7 @@ def stack():
     # the file says which take a reasoning effort, whatever their names suggest
     models["thinker"] = {"url": url, "key": "env:TEST_MODEL_KEY", "reasoning": True}
     models["gpt-6-plain"] = {"url": url, "key": "env:TEST_MODEL_KEY", "reasoning": False}
-    (tmp / "models.json").write_text(json.dumps({"use": {"chat": "agent", "voice": "gpt-realtime-2.1"}, "models": models}))
+    (tmp / "models.json").write_text(json.dumps({"use": {"chat": "agent", "call_backend": "agent"}, "models": models}))
     sp, qp, ep = free(), free(), free()
 
     def up(port: int) -> None:
@@ -994,23 +994,28 @@ def test_a_voice_heard_before_it_is_picked(stack):
     assert httpx.get(stack["base"] + "/api/voice/sample", params={"voice": "robot"}, auth=Q1).status_code == 404
 
 
-def test_a_call_is_a_realtime_voice_in_front_of_the_analyst(stack):
+def test_a_call_is_a_live_voice_in_front_of_a_backend_with_the_tools(stack):
     offer = "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\n"
-    r = httpx.post(stack["base"] + "/api/voice/call", params={"voice": "cedar", "speed": "1.2"}, auth=Q1, content=offer,
-                   headers={"Content-Type": "application/sdp"})
-    assert r.status_code == 200 and r.headers["content-type"].startswith("application/sdp") and r.text.startswith("v=0")
+    r = httpx.post(stack["base"] + "/api/voice/call", auth=Q1, json={"sdp": offer, "voice": "cedar"})
+    assert r.status_code == 200 and r.json()["data"] == {"sdp": "v=0\r\no=answer\r\n", "id": "live_123"}
     sent = SPEECH["calls"][-1]
-    assert sent["sdp"] == offer
+    assert sent["sdp"] == offer and sent["transport"] == "webrtc"
     ss = sent["session"]
-    assert ss["model"] == "gpt-realtime-2.1" and ss["audio"]["output"] == {"voice": "cedar", "speed": 1.2}
-    assert [t["name"] for t in ss["tools"]][:10] == [
-        "inspect_workspace", "remember_context", "add_indicator", "remove_indicator", "add_pane", "annotate_chart",
-        "edit_layout", "spotlight", "compare_instrument", "inspect_visual"]
-    assert ss["audio"]["input"]["turn_detection"]["eagerness"] == "high"
-    assert [t["name"] for t in ss["tools"]][10:] == ["ask_data", "stop_asking", "show_view", "compose_board",
-                                                "write_text", "investigate", "change_view", "view_action",
-                                                "present", "tour", "live_view", "workspace_files", "screen", "desk", "end_call"]
-    tool = {t["name"]: t["parameters"] for t in ss["tools"]}
+    # the voice: GPT-Live, from the shipped models file; the backend: the file's call_backend
+    assert ss["model"] == "gpt-live-1.1" and ss["audio"] == {"output": {"voice": "cedar"}}
+    assert not {"type", "tools", "turn_detection", "reasoning"} & set(ss)
+    back = ss["delegation"]["responses"]
+    assert ss["delegation"]["type"] == "responses" and back["model"] == "agent"
+    assert back["parallel_tool_calls"] is False and back["reasoning"] == {"effort": "low"}
+    # it greets them: its opening is a developer message, not something they said
+    assert ss["input"][0]["role"] == "developer" and "Greet quant1" in ss["input"][0]["content"][0]["text"]
+    names = [t["name"] for t in back["tools"]]
+    assert names == ["inspect_workspace", "remember_context", "add_indicator", "remove_indicator", "add_pane", "annotate_chart",
+                     "edit_layout", "spotlight", "compare_instrument", "inspect_visual", "ask_data", "stop_asking", "show_view",
+                     "compose_board", "write_text", "investigate", "change_view", "view_action", "present", "tour", "live_view",
+                     "workspace_files", "screen", "desk", "end_call"]
+    assert all(t["type"] == "function" for t in back["tools"])
+    tool = {t["name"]: t["parameters"] for t in back["tools"]}
     assert tool["edit_layout"]["properties"]["columns"]["maximum"] == 4
     assert "text" in tool["compose_board"]["properties"]["items"]["items"]["properties"]["kind"]["enum"]
     assert tool["write_text"]["required"] == ["text"]
@@ -1024,29 +1029,34 @@ def test_a_call_is_a_realtime_voice_in_front_of_the_analyst(stack):
     assert set(tool["tour"]["properties"]["action"]["enum"]) == {"resume", "next", "back", "goto", "pause", "stop"}
     # a live view: what to watch for is a level or a move, worked out by the page - not by the voice
     assert {"column", "key", "above", "below", "move_pct", "and_column", "and_above", "and_below", "z_score"} == set(tool["live_view"]["properties"]["watch"]["properties"])
-    assert "# Briefings" in ss["instructions"] and "# Live views" in ss["instructions"] and "[idle]" in ss["instructions"]
-    # it can put up any of the report's own chart kinds, a table or KPI boxes
-    kinds = next(t for t in ss["tools"] if t["name"] == "show_view")["parameters"]["properties"]["kind"]["enum"]
+    kinds = tool["show_view"]["properties"]["kind"]["enum"]
     assert {"line", "bar", "hbar", "donut", "table", "kpis"} <= set(kinds)
-    # the voice decides: beside what's showing, or in place of one
-    show = next(t for t in ss["tools"] if t["name"] == "show_view")["parameters"]
-    assert show["properties"]["place"]["enum"] == ["add", "replace"] and "place" in show["required"]
-    assert ss["reasoning"] == {"effort": "low"} and ss["audio"]["input"]["transcription"]["model"] == "gpt-transcribe"
-    # the voice knows who it's talking to and what they can see - from their own brief
-    assert "on a call with quant1" in ss["instructions"] and "trades" in ss["instructions"]
-    assert "Skip scripted confirmations" in ss["instructions"] and "add_indicator" in ss["instructions"]
-    r = httpx.post(stack["base"] + "/api/voice/call", auth=Q1, content=offer,
-                   params={"effort": "medium", "noise": "off", "eagerness": "low"},
-                   headers={"Content-Type": "application/sdp"})
+    assert tool["show_view"]["properties"]["place"]["enum"] == ["add", "replace"] and "place" in tool["show_view"]["required"]
+    # the voice's prompt: how it talks and when it delegates - in GPT-Live's own sections
+    live = ss["instructions"]
+    for section in ("Backchannel policy:", "Interruption policy:", "Delegation policy:", "Backend tools:",
+                    "Delegate to the backend when:", "Do not delegate when:"):
+        assert section in live
+    assert "[idle]" in live and "[present]" in live and "Skip scripted confirmations" in live
+    # the backend's: the procedures, with the tools
+    assert "# Briefings" in back["instructions"] and "# Live views" in back["instructions"] and "add_indicator" in back["instructions"]
+    # both know who it's talking to and what they can see - from their own brief
+    for text in (live, back["instructions"]):
+        assert "on a call with quant1" in text and "trades" in text
+    # the reasoning effort the page asks for; a voice switch carries on from what was said
+    r = httpx.post(stack["base"] + "/api/voice/call", auth=Q1, json={"sdp": offer, "effort": "medium", "resume": "They: hello"})
     assert r.status_code == 200
-    session = SPEECH["calls"][-1]["session"]
-    assert session["reasoning"]["effort"] == "medium"
-    assert session["audio"]["input"]["noise_reduction"] is None
-    assert session["audio"]["input"]["turn_detection"]["eagerness"] == "low"
+    ss = SPEECH["calls"][-1]["session"]
+    assert ss["delegation"]["responses"]["reasoning"]["effort"] == "medium"
+    assert ss["input"][0]["content"][0]["text"].startswith("[voice changed]") and "They: hello" in ss["input"][0]["content"][0]["text"]
+    assert ss["audio"]["output"]["voice"] == "marin"
+    r = httpx.post(stack["base"] + "/api/voice/call", auth=Q1, json={"sdp": offer, "effort": "extreme"})
+    assert SPEECH["calls"][-1]["session"]["delegation"]["responses"]["reasoning"]["effort"] == "low"
     assert httpx.post(stack["base"] + "/api/voice/visual", auth=Q1, json={"consent": True}).status_code == 403
     # not signed in, or not an offer: no call
-    assert httpx.post(stack["base"] + "/api/voice/call", content=offer).status_code == 401
-    assert httpx.post(stack["base"] + "/api/voice/call", auth=Q1, content="hello").status_code == 400
+    assert httpx.post(stack["base"] + "/api/voice/call", json={"sdp": offer}).status_code == 401
+    assert httpx.post(stack["base"] + "/api/voice/call", auth=Q1, json={"sdp": "hello"}).status_code == 400
+    assert httpx.post(stack["base"] + "/api/voice/call", auth=Q1, content="v=0 not json").status_code == 400
 
 
 def test_an_answer_read_out(stack):
